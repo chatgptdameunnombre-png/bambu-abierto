@@ -50,6 +50,7 @@ const CandadoPage = lazy(() => import('./Candado').then(m => ({ default: m.Canda
 const Cargando = () => <p className="d-hint">Cargando…</p>
 const VERSION = (() => { try { return new URL(import.meta.url).pathname.split('/').pop() ?? '' } catch { return '' } })()
 import { votesOn } from './lib/identity'
+import { cobrarFijos } from './lib/finanzas'
 
 const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
@@ -320,6 +321,10 @@ export default function App() {
     if (ready && cloudReady && esKiki && data.profile.onboardingComplete && !data.settings.planche2711) commit(d => d.settings.planche2711 ? d : planche2711(d))
     if (ready && cloudReady && esKiki && data.profile.onboardingComplete && !data.settings.dominadas2811) commit(d => d.settings.dominadas2811 ? d : dominadas2811(d))
   }, [ready, cloudReady, esKiki, data.profile.onboardingComplete, data.settings.rutina2611, data.settings.rondas2611, data.settings.toques2611, data.settings.hspu2611, data.settings.quitar2611, data.settings.devolver2611, data.settings.pistol2711, data.settings.lsit2711, data.settings.metas2711, data.settings.cuerda2711, data.settings.talones2711, data.settings.legs2711, data.settings.orden2711, data.settings.habilidades2711, data.settings.pecho2711, data.settings.ajuste2711, data.settings.cierre2711, data.settings.planche2711, data.settings.dominadas2811]) // eslint-disable-line react-hooks/exhaustive-deps
+  const fijosHoy = modulesOf(data.settings).money && data.fijos.length ? dateKey() : ''
+  useEffect(() => {
+    if (ready && cloudReady && fijosHoy) commit(d => cobrarFijos(d, fijosHoy))
+  }, [ready, cloudReady, fijosHoy, data.fijos, data.movimientos.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const nuevosAmigos = useAmigosNuevos(data, cloudConfigured && cloudReady ? userId : undefined, section)
   useEffect(() => {
     if (!cloudConfigured || !userId || !ready) return

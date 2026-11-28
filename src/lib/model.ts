@@ -130,10 +130,10 @@ export type Settings = {
 export type Profile = { name: string; onboardingComplete: boolean; north?: string }
 
 export type CuentaTipo = 'efectivo' | 'debito' | 'credito' | 'ahorro'
-export type Cuenta = { id: string; nombre: string; tipo: CuentaTipo; inicial: number; orden: number; at: number; archivada?: boolean }
+export type Cuenta = { id: string; nombre: string; tipo: CuentaTipo; inicial: number; orden: number; at: number; archivada?: boolean; sinSaldo?: boolean }
 export type MovTipo = 'gasto' | 'ingreso' | 'mover'
-export type Movimiento = { id: string; tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; at: number; fijo?: string }
-export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number }
+export type Movimiento = { id: string; tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; at: number; fijo?: string; noDescuenta?: boolean; porConfirmar?: boolean }
+export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number; saltar?: string[] }
 export type AppData = {
   version: 2; schemaRevision: 3; profile: Profile; settings: Settings
   habits: Record<string, string[]>
@@ -364,20 +364,21 @@ export function cleanCuentaRow(value: Rec): Cuenta | null {
   const id = idOf(value), nombre = cleanText(value.nombre, 40)
   const inicial = centavos(value.inicial, -MAX_CENTAVOS)
   if (!id || !nombre || !TIPOS_CUENTA.includes(value.tipo as CuentaTipo) || inicial === undefined) return null
-  return compact({ id, nombre, tipo: value.tipo as CuentaTipo, inicial, orden: int(value.orden, 0, 999) ?? 0, at: stamp(value.at) ?? 0, archivada: value.archivada === true ? true : undefined }) as Cuenta
+  return compact({ id, nombre, tipo: value.tipo as CuentaTipo, inicial: value.sinSaldo === true ? 0 : inicial, orden: int(value.orden, 0, 999) ?? 0, at: stamp(value.at) ?? 0, archivada: value.archivada === true ? true : undefined, sinSaldo: value.sinSaldo === true ? true : undefined }) as Cuenta
 }
 export function cleanMovimientoRow(value: Rec): Movimiento | null {
   const id = idOf(value), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1)
   const tipo = value.tipo === 'gasto' || value.tipo === 'ingreso' || value.tipo === 'mover' ? value.tipo : null
-  if (!id || !tipo || !cuenta || monto === undefined || !isDay(value.day)) return null
+  if (!id || !tipo || monto === undefined || !isDay(value.day)) return null
   const destino = tipo === 'mover' ? cleanText(value.destino, 160) : ''
-  if (tipo === 'mover' && (!destino || destino === cuenta)) return null
-  return compact({ id, tipo, monto, cuenta, destino: destino || undefined, categoria: tipo === 'mover' ? undefined : cleanText(value.categoria, 40) || undefined, nota: cleanText(value.nota, 120) || undefined, day: value.day, at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`), fijo: cleanText(value.fijo, 160) || undefined }) as Movimiento
+  if (tipo === 'mover' && (!cuenta || !destino || destino === cuenta)) return null
+  return compact({ id, tipo, monto, cuenta, destino: destino || undefined, categoria: tipo === 'mover' ? undefined : cleanText(value.categoria, 40) || undefined, nota: cleanText(value.nota, 120) || undefined, day: value.day, at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`), fijo: cleanText(value.fijo, 160) || undefined, noDescuenta: tipo !== 'mover' && cuenta && value.noDescuenta === true ? true : undefined, porConfirmar: value.porConfirmar === true ? true : undefined }) as Movimiento
 }
 export function cleanFijoRow(value: Rec): GastoFijo | null {
   const id = idOf(value), nombre = cleanText(value.nombre, 60), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1), dia = int(value.dia, 1, 31)
-  if (!id || !nombre || !cuenta || monto === undefined || dia === undefined) return null
-  return { id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0 }
+  if (!id || !nombre || monto === undefined || dia === undefined) return null
+  const saltar = Array.isArray(value.saltar) ? [...new Set(value.saltar.filter((m): m is string => typeof m === 'string' && /^\d{4}-\d{2}$/.test(m)))].sort().slice(-36) : []
+  return compact({ id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0, saltar: saltar.length ? saltar : undefined }) as GastoFijo
 }
 export function cleanMealRow(value: Rec): Meal | null {
   const id = idOf(value)

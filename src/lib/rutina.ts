@@ -21,7 +21,7 @@ const ranitaExtra: Seed = ['Ranita', 'seconds', 20, { when: 'before', rounds: 3 
 const flexibilidad: Seed = ['Estiramiento pancake y pike 5 min', 'free', 0, { when: 'after' }]
 const PUSH_A: Seed[] = [['Ranita', 'seconds', 20, { when: 'before', rounds: 5 }], ['Tuck planche', 'seconds', 10, { when: 'before', rounds: 5 }], ['Pike push ups', 'reps', 5, { when: 'before', rounds: 4 }], s('Handstand pecho a la pared', 30), r('Despegar pies en handstand', 5), r('Negativas de handstand a ranita', 3), r('Handstand toque de hombros', 7), s('Planche lean', 10), r('Fondos', 10), r('Lagartijas', 15), r('Lagartijas declinadas', 15), r('Lagartijas inclinadas', 15), r('Lagartijas diamante', 10), colgar]
 const LEGS_A: Seed[] = [practica, r('Sentadillas', 15), r('Desplantes', 15), pistol, s('Wall sit', 60), s('Puente de glúteo sostenido', 30), calfOne, s('Hollow hold', 45), r('Abs con piernas arriba', 25), r('Abs crackers', 15), r('Russian twist', 55), s('Plancha', 60), s('Aguante isométrico de abs', 30), r('Leg raises', 15), r('Compresión sentado', 10), s('Superman', 20), colgar, flexibilidad]
-const PULL: Seed[] = [practica, ['Muscle up', 'reps', 2, { when: 'before' }], s('Front lever tuck', 10), ['Dominadas', 'reps', 7, { rounds: 5 }], r('Curl de toalla superior', 15), r('Curl de toalla inferior', 20), r('Remo con toalla en barra', 10), ['Chin ups', 'reps', 7, { rounds: 5 }], s('Colgarse de la barra', 30)]
+const PULL: Seed[] = [practica, ['Muscle up', 'reps', 2, { when: 'before' }], s('Front lever tuck', 10), ['Dominadas', 'reps', 5, { rounds: 5 }], r('Curl de toalla superior', 15), r('Curl de toalla inferior', 20), r('Remo con toalla en barra', 10), ['Chin ups', 'reps', 7, { rounds: 5 }], s('Colgarse de la barra', 30)]
 const PUSH_B: Seed[] = [['Ranita', 'seconds', 20, { when: 'before', rounds: 5 }], ['Tuck planche', 'seconds', 15, { when: 'before', rounds: 5 }], ['Pike push ups', 'reps', 5, { when: 'before', rounds: 4 }], s('Handstand pecho a la pared', 30), r('Despegar pies en handstand', 5), r('Negativas de handstand a ranita', 3), r('Handstand toque de hombros', 7), s('Planche lean', 10), r('Fondos', 10), r('Lagartijas', 15), r('Lagartijas declinadas', 15), r('Lagartijas inclinadas', 15), r('Lagartijas con toque de hombro', 10), r('Lagartijas diamante', 10), colgar]
 const LEGS_B: Seed[] = [practica, r('Sentadillas', 15), r('Desplantes', 15), pistol, s('Wall sit', 60), s('Puente de glúteo sostenido', 30), calfOne, s('L sit', 15), r('Leg raises', 15), sidePlank, s('Hollow hold', 45), r('Abs con piernas arriba', 25), s('Aguante isométrico de abs', 30), r('Compresión sentado', 10), s('Superman', 20), flexibilidad]
 const CORE: Seed[] = [practica, colgar, ['Estiramientos 10 min', 'free', 0, { when: 'after' }], ['Correr 5 km o bici', 'free', 0, { when: 'after' }]]
@@ -75,7 +75,19 @@ export function planOf(data: AppData): TrainPlan {
 }
 export function routineFor(data: AppData, day: string): Routine | null {
   const rt = planOf(data).week[weekIndex(day)]
-  return rt && rt.items.length ? ajustar(rt, ajusteDe(data, day)) : null
+  if (!rt || !rt.items.length) return null
+  const fuera = hoyNoDe(data, day)
+  const base = fuera.length ? { ...rt, items: rt.items.filter(i => !fuera.includes(i.name)) } : rt
+  return base.items.length ? ajustar(base, ajusteDe(data, day)) : null
+}
+export function hoyNoDe(data: AppData, day: string): string[] {
+  const h = data.settings.hoyNo
+  return h && h.day === day ? h.names : []
+}
+export function conHoyNo(data: AppData, day: string, nombre: string, fuera = true): AppData {
+  const antes = hoyNoDe(data, day)
+  const names = fuera ? [...new Set([...antes, nombre])] : antes.filter(n => n !== nombre)
+  return { ...data, settings: { ...data.settings, hoyNo: names.length ? { day, names } : undefined } }
 }
 
 export type Step = { item: RoutineItem; round: number; of: number; phase: 'before' | 'circuit' | 'after'; slot: number; side?: 1 | 2 }
@@ -328,6 +340,10 @@ function press(rt: Routine, i: number): Routine {
   if (i === 0 || i === 3) return despuesDe(rt, 'Despegar pies en handstand', newItem('Negativas de handstand a ranita', 'reps', 3))
   if (i === 1 || i === 4) return alFinal(conColgar(intercalarPiernas(antesDeColgar(rt, newItem('Compresión sentado', 'reps', 10)))), { ...newItem('Estiramiento pancake y pike 5 min', 'free', 0), when: 'after' })
   return rt
+}
+export function dominadas2811(data: AppData): AppData {
+  const train = data.settings.train
+  return { ...data, settings: { ...data.settings, train: train ? { ...train, week: train.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === 'Dominadas' && i.kind === 'reps' ? { ...i, target: 5, quiet: undefined } : i) } : rt) } : undefined, dominadas2811: true } }
 }
 export function planche2711(data: AppData): AppData {
   const train = data.settings.train

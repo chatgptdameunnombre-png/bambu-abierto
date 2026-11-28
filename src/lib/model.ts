@@ -122,6 +122,8 @@ export type Settings = {
   ajuste2711?: boolean
   cierre2711?: boolean
   planche2711?: boolean
+  dominadas2811?: boolean
+  hoyNo?: { day: string; names: string[] }
 }
 /** `north` es en quién te quieres convertir, con tus palabras. La reflexión de la noche te lo pregunta. */
 export type Profile = { name: string; onboardingComplete: boolean; north?: string }
@@ -508,6 +510,8 @@ export function cleanSettings(value: unknown): Settings {
     ajuste2711: v.ajuste2711 === true ? true : undefined,
     cierre2711: v.cierre2711 === true ? true : undefined,
     planche2711: v.planche2711 === true ? true : undefined,
+    dominadas2811: v.dominadas2811 === true ? true : undefined,
+    hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     tablas: cleanTablas(v.tablas),
     amigos: cleanAmigos(v.amigos),
     aprobados: cleanAmigos(v.aprobados),

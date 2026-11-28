@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
-import { applyBump, bumps, CATALOG, clockOf, doneCount, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
+import { applyBump, bumps, CATALOG, clockOf, conHoyNo, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
 import { XP } from './lib/xp'
 import { chime, useNow, useWakeLock } from './ui'
 import { haptic } from './lib/haptic'
@@ -175,7 +175,10 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
       <h2 className="d-run-title">{item.name}</h2>
       {sideText && <span className={`d-side ${step.side === 1 ? 'l' : 'r'}`}>{sideText}</span>}
       <p className="d-run-target">{iv && fase ? elapsed > 0 ? `Intento ${fase.intento} de ${iv.intentos}` : textoIntervalo(iv) : label(item)}{setsNeeded(rt, item) > 1 ? ` · ${doneCount(data, today, item)} de ${setsNeeded(rt, item)} hechas` : ''}</p>
-      {guiaDe(item.name) && !running && <button type="button" className="d-link" onClick={() => setGuia(item.name)}>¿Cómo se hace?</button>}
+      {!running && !feedback && prepUntil === null && (guiaDe(item.name) || doneCount(data, today, item) === 0) && <div className="d-run-links">
+        {guiaDe(item.name) && <button type="button" className="d-link" onClick={() => setGuia(item.name)}>¿Cómo se hace?</button>}
+        {doneCount(data, today, item) === 0 && <button type="button" className="d-link gris" onClick={() => { haptic(10); setFocus(null); commit(d => conHoyNo(d, today, item.name)) }}>Hoy no</button>}
+      </div>}
       {item.kind === 'reps' && item.target > 0 && !adjust && <>
         <button type="button" className="d-dial green tap" disabled={!!feedback} onClick={() => save(item.target)} aria-label={`Hice las ${item.target}`}>
           <Ring total={1} left={1} />
@@ -415,6 +418,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
         </div>)}
       </div>}
 
+      {isToday && hoyNoDe(data, today).length > 0 && <div className="d-hoyno">{hoyNoDe(data, today).map(n => <p key={n}><span>Hoy sin <b>{n}</b></span><button type="button" className="d-link" onClick={() => { haptic(8); commit(d => conHoyNo(d, today, n, false)) }}>Regresar</button></p>)}</div>}
       {rt ? <div className="d-card">
         <div className="d-card-head"><h2>Ejercicios</h2><button type="button" className="d-link" onClick={() => setEditing(true)}>Editar</button></div>
         <ul className="d-ex">{rt.items.map(it => {

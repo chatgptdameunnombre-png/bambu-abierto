@@ -867,6 +867,7 @@ function cleanSettings(value) {
 		finanzasAviso: v.finanzasAviso === true ? true : void 0,
 		finanzasClave: cleanClave(v.finanzasClave),
 		finanzasGoogle: v.finanzasGoogle === true && !cleanClave(v.finanzasClave) ? true : void 0,
+		finanzasPideGoogle: v.finanzasPideGoogle === true && v.finanzasGoogle !== true && !cleanClave(v.finanzasClave) ? true : void 0,
 		chin2811: v.chin2811 === true ? true : void 0,
 		hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? {
 			day: v.hoyNo.day,

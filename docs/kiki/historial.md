@@ -62,6 +62,7 @@ Commits del sitio donde se publicó cada cambio.
 | `ca08717` (28-nov) | Al abrir, Bambú primero baja lo nuevo de la nube antes de guardar nada (un dispositivo con datos viejos ya no pisa los ajustes de otro). Gastos fijos semanales y anuales. Dominadas y chin ups a 3 rondas. |
 | `5eeeeec` (28-nov) | Finanzas con contraseña: interruptor "Pedir contraseña para entrar"; se abre con esa contraseña, con Google (mismo correo de la cuenta) o con la contraseña de la cuenta. Se cierra al salir de Finanzas o tras un minuto en segundo plano; 5 intentos y espera de 30 s. Chin ups a 5. |
 | `4809af6` (28-nov) | "Proteger Finanzas": al activarlo eliges con contraseña o con Google. Con Google no hay contraseña nueva; se confirma la cuenta una vez para activarlo. |
+| `4ecde29` (28-nov) | "Abrir con Google" ya funciona (la regla de seguridad de la página no dejaba validar con Google). La bienvenida pregunta si quieres llevar tus finanzas y cómo protegerlas: con contraseña, con Google o sin contraseña. |
 
 ## Decisiones de Kiki
 

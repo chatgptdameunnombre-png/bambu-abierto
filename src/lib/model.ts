@@ -75,8 +75,8 @@ export type TrainPlan = { week: (Routine | null)[]; deadline: string; lock: bool
 /** Horas de los recordatorios (HH:MM, vacío = apagado). La lógica de cuándo suenan vive en reminders.ts. */
 export type Reminders = { on: boolean; checkin: string; read: string; train: string; wake: string; photos: boolean }
 /** Qué partes de Bambú usa cada persona. Lo que no usa no aparece ni cuenta en misiones. */
-export type Modules = { reading: boolean; bible: boolean; training: boolean; focus: boolean; food: boolean }
-export const ALL_MODULES: Modules = { reading: true, bible: true, training: true, focus: true, food: true }
+export type Modules = { reading: boolean; bible: boolean; training: boolean; focus: boolean; food: boolean; money: boolean }
+export const ALL_MODULES: Modules = { reading: true, bible: true, training: true, focus: true, food: true, money: false }
 export function modulesOf(settings: { modules?: Modules }): Modules { return settings.modules ?? ALL_MODULES }
 export type Settings = {
   modules?: Modules
@@ -123,11 +123,17 @@ export type Settings = {
   cierre2711?: boolean
   planche2711?: boolean
   dominadas2811?: boolean
+  finanzasAviso?: boolean
   hoyNo?: { day: string; names: string[] }
 }
 /** `north` es en quién te quieres convertir, con tus palabras. La reflexión de la noche te lo pregunta. */
 export type Profile = { name: string; onboardingComplete: boolean; north?: string }
 
+export type CuentaTipo = 'efectivo' | 'debito' | 'credito' | 'ahorro'
+export type Cuenta = { id: string; nombre: string; tipo: CuentaTipo; inicial: number; orden: number; at: number; archivada?: boolean }
+export type MovTipo = 'gasto' | 'ingreso' | 'mover'
+export type Movimiento = { id: string; tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; at: number; fijo?: string }
+export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number }
 export type AppData = {
   version: 2; schemaRevision: 3; profile: Profile; settings: Settings
   habits: Record<string, string[]>
@@ -136,6 +142,7 @@ export type AppData = {
   sets: TrainingSet[]; activities: Activity[]; checkins: Checkin[]; body: BodyLog[]; exercises: CustomExercise[]
   meals: Meal[]
   training: Training[]
+  cuentas: Cuenta[]; movimientos: Movimiento[]; fijos: GastoFijo[]
   activeFocus: ActiveFocus | null; activeReading: ActiveReading | null; activeWorkout: ActiveWorkout | null
   savedAt?: number
 }
@@ -183,6 +190,7 @@ export const EMPTY_DATA: AppData = {
   version: 2, schemaRevision: 3, profile: { name: '', onboardingComplete: false }, settings: DEFAULT_SETTINGS,
   habits: {}, reading: [], bible: [], works: [], focus: [], tasks: [],
   sets: [], activities: [], checkins: [], body: [], exercises: [], meals: [], training: [],
+  cuentas: [], movimientos: [], fijos: [],
   activeFocus: null, activeReading: null, activeWorkout: null,
 }
 
@@ -347,6 +355,30 @@ function cleanMealItem(value: unknown): MealItem | null {
   const group = GROUPS.includes(value.group as FoodGroup) ? value.group as FoodGroup : 'platillo'
   return compact({ name, qty, unit: cleanText(value.unit, 30) || 'porción', kcal: Math.round(kcal), protein: Math.round(protein * 10) / 10, group, foodId: cleanText(value.foodId, 60) || undefined }) as MealItem
 }
+const TIPOS_CUENTA: CuentaTipo[] = ['efectivo', 'debito', 'credito', 'ahorro']
+const MAX_CENTAVOS = 10_000_000_000
+function centavos(value: unknown, min: number): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= MAX_CENTAVOS ? value : undefined
+}
+export function cleanCuentaRow(value: Rec): Cuenta | null {
+  const id = idOf(value), nombre = cleanText(value.nombre, 40)
+  const inicial = centavos(value.inicial, -MAX_CENTAVOS)
+  if (!id || !nombre || !TIPOS_CUENTA.includes(value.tipo as CuentaTipo) || inicial === undefined) return null
+  return compact({ id, nombre, tipo: value.tipo as CuentaTipo, inicial, orden: int(value.orden, 0, 999) ?? 0, at: stamp(value.at) ?? 0, archivada: value.archivada === true ? true : undefined }) as Cuenta
+}
+export function cleanMovimientoRow(value: Rec): Movimiento | null {
+  const id = idOf(value), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1)
+  const tipo = value.tipo === 'gasto' || value.tipo === 'ingreso' || value.tipo === 'mover' ? value.tipo : null
+  if (!id || !tipo || !cuenta || monto === undefined || !isDay(value.day)) return null
+  const destino = tipo === 'mover' ? cleanText(value.destino, 160) : ''
+  if (tipo === 'mover' && (!destino || destino === cuenta)) return null
+  return compact({ id, tipo, monto, cuenta, destino: destino || undefined, categoria: tipo === 'mover' ? undefined : cleanText(value.categoria, 40) || undefined, nota: cleanText(value.nota, 120) || undefined, day: value.day, at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`), fijo: cleanText(value.fijo, 160) || undefined }) as Movimiento
+}
+export function cleanFijoRow(value: Rec): GastoFijo | null {
+  const id = idOf(value), nombre = cleanText(value.nombre, 60), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1), dia = int(value.dia, 1, 31)
+  if (!id || !nombre || !cuenta || monto === undefined || dia === undefined) return null
+  return { id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0 }
+}
 export function cleanMealRow(value: Rec): Meal | null {
   const id = idOf(value)
   if (!id || !isDay(value.day) || !Array.isArray(value.items)) return null
@@ -471,7 +503,7 @@ export function cleanSettings(value: unknown): Settings {
   const labels = isRecord(v.leverageLabels) ? v.leverageLabels : {}
   const m = isRecord(v.modules) ? v.modules : null
   return compact({
-    modules: m ? { reading: m.reading !== false, bible: m.bible !== false, training: m.training !== false, focus: m.focus !== false, food: m.food !== false } : undefined,
+    modules: m ? { reading: m.reading !== false, bible: m.bible !== false, training: m.training !== false, focus: m.focus !== false, food: m.food !== false, money: m.money === true } : undefined,
     footballDays: Array.isArray(v.footballDays) ? [...new Set(v.footballDays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : DEFAULT_SETTINGS.footballDays,
     weeklyFocusGoal: int(v.weeklyFocusGoal, 0, 10080) ?? DEFAULT_SETTINGS.weeklyFocusGoal,
     restSeconds: int(v.restSeconds, 15, 600) ?? DEFAULT_SETTINGS.restSeconds,
@@ -511,6 +543,7 @@ export function cleanSettings(value: unknown): Settings {
     cierre2711: v.cierre2711 === true ? true : undefined,
     planche2711: v.planche2711 === true ? true : undefined,
     dominadas2811: v.dominadas2811 === true ? true : undefined,
+    finanzasAviso: v.finanzasAviso === true ? true : undefined,
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     tablas: cleanTablas(v.tablas),
     amigos: cleanAmigos(v.amigos),
@@ -558,6 +591,9 @@ export function normalizeData(value: unknown): AppData {
     exercises: dedupe(list(value.exercises, 300, cleanExerciseRow)),
     meals: dedupe(list(value.meals, 50000, cleanMealRow)),
     training: dedupe(list(value.training, 10000, cleanLegacyTraining)),
+    cuentas: dedupe(list(value.cuentas, 60, cleanCuentaRow)),
+    movimientos: dedupe(list(value.movimientos, 100000, cleanMovimientoRow)),
+    fijos: dedupe(list(value.fijos, 100, cleanFijoRow)),
     activeFocus: cleanActiveFocus(value.activeFocus),
     activeReading: cleanActiveReading(value.activeReading),
     activeWorkout: cleanActiveWorkout(value.activeWorkout),

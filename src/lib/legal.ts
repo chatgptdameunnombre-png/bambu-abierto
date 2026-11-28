@@ -1,6 +1,6 @@
 export const RESPONSABLE = { nombre: '', domicilio: '', correo: '' }
 export const VERSION_LEGAL = '2026-11-26'
-export const FECHA_LEGAL = '26 de noviembre de 2026'
+export const FECHA_LEGAL = '28 de noviembre de 2026'
 export const CIUDAD = 'Guadalajara, Jalisco'
 
 export const legalListo = (r = RESPONSABLE) => !!(r.nombre.trim() && r.domicilio.trim() && r.correo.trim())
@@ -21,6 +21,7 @@ export function avisoPrivacidad(): Documento {
       'De identificación y contacto: tu nombre o apodo, tu correo y, si entras con Google, el nombre y correo que Google comparte.',
       'De uso de la app: hábitos, tareas, lecturas, rutinas, series, récords, XP, rachas, minutos de redes, amigos, ligas y retos.',
       'De salud y bienestar (datos sensibles): ejercicio que haces, repeticiones y tiempos, y, si los registras, peso, medidas, comida y horas de sueño.',
+      'Financieros, solo si prendes Finanzas: tus cuentas (efectivo, débito, crédito y ahorro) con su saldo y los gastos, ingresos y gastos fijos que anotes. Solo tú los ves: no salen en tu perfil, amigos ni tablas. No nos conectamos a tu banco y nunca te pedimos números de tarjeta ni contraseñas.',
       'Técnicos: la zona horaria, el identificador para mandarte avisos si los prendes y la información que el navegador guarda en tu teléfono para que la app funcione.',
       'Cámara: la imagen se analiza en tu teléfono y nunca se guarda ni se envía. Solo se guarda el resultado (por ejemplo, 20 lagartijas o 45 segundos).',
       'Las fotos de progreso que tomes se quedan en tu teléfono.',
@@ -29,7 +30,7 @@ export function avisoPrivacidad(): Documento {
       'Finalidades necesarias para darte el servicio: crear y administrar tu cuenta; guardar y sincronizar tus registros entre dispositivos; contar repeticiones con la cámara; calcular XP, rachas, récords y minutos de redes; mostrar tu perfil, amigos, ligas y retos según lo que elijas; mandarte los avisos que actives; dar seguridad a tu cuenta.',
       'No usamos tus datos para publicidad, no los vendemos y no hacemos perfiles comerciales. No hay finalidades secundarias.',
     ] },
-    { titulo: 'Datos sensibles', parrafos: ['Tus datos de salud y bienestar solo se tratan con tu consentimiento expreso, que nos das al marcar la casilla correspondiente. Puedes retirarlo cuando quieras borrando esos registros o tu cuenta.'] },
+    { titulo: 'Datos sensibles', parrafos: ['Tus datos de salud y bienestar solo se tratan con tu consentimiento expreso, que nos das al marcar la casilla correspondiente. Puedes retirarlo cuando quieras borrando esos registros o tu cuenta.', 'Tus datos financieros solo se guardan si prendes Finanzas y aceptas su aviso. Para dejar de tratarlos, borra tus cuentas y movimientos o apaga Finanzas y pídenos borrarlos.'] },
     { titulo: 'Qué ven otras personas', parrafos: ['Tu apodo, tu avatar, tu nivel y a quién sigues. Si tu cuenta es pública, también tus números de la liga y tus récords; si es privada, solo las personas que aceptes. En un reto, los participantes ven tu marca. Nunca mostramos tu correo.'] },
     { titulo: 'Con quién se comparten', parrafos: [
       'Solo con proveedores que nos ayudan a darte el servicio, como encargados, y no para sus propios fines:',

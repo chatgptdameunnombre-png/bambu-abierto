@@ -11,15 +11,15 @@
  */
 import {
   cleanActiveFocus, cleanActiveWorkout, cleanActivityRow, cleanBibleRow, cleanBodyRow, cleanCheckinRow, cleanExerciseRow,
-  cleanFocusRow, cleanMealRow, cleanReadingRow, cleanSetRow, cleanSettings, cleanWorkRow, isDay, isRecord, type AppData,
+  cleanFocusRow, cleanMealRow, cleanCuentaRow, cleanMovimientoRow, cleanFijoRow, cleanReadingRow, cleanSetRow, cleanSettings, cleanWorkRow, isDay, isRecord, type AppData,
 } from './model'
 import { cleanActiveReading } from './readingSession'
 import { normalizeTasks } from './personal'
 
-export type Collection = 'reading' | 'focus' | 'task' | 'bible' | 'work' | 'set' | 'activity' | 'checkin' | 'body' | 'exercise' | 'meal' | 'habit' | 'meta'
+export type Collection = 'reading' | 'focus' | 'task' | 'bible' | 'work' | 'set' | 'activity' | 'checkin' | 'body' | 'exercise' | 'meal' | 'habit' | 'meta' | 'cuenta' | 'movimiento' | 'fijo'
 export type RecordRow = { collection: Collection; id: string; payload: Record<string, unknown>; deleted: boolean; clientUpdatedAt: number }
 
-type ArrayKey = 'reading' | 'focus' | 'tasks' | 'bible' | 'works' | 'sets' | 'activities' | 'checkins' | 'body' | 'exercises' | 'meals'
+type ArrayKey = 'reading' | 'focus' | 'tasks' | 'bible' | 'works' | 'sets' | 'activities' | 'checkins' | 'body' | 'exercises' | 'meals' | 'cuentas' | 'movimientos' | 'fijos'
 const ARRAYS: { key: ArrayKey; collection: Collection; clean: (v: Record<string, unknown>) => { id: string } | null }[] = [
   { key: 'reading', collection: 'reading', clean: cleanReadingRow },
   { key: 'focus', collection: 'focus', clean: cleanFocusRow },
@@ -32,6 +32,9 @@ const ARRAYS: { key: ArrayKey; collection: Collection; clean: (v: Record<string,
   { key: 'body', collection: 'body', clean: cleanBodyRow },
   { key: 'exercises', collection: 'exercise', clean: cleanExerciseRow },
   { key: 'meals', collection: 'meal', clean: cleanMealRow },
+  { key: 'cuentas', collection: 'cuenta', clean: cleanCuentaRow },
+  { key: 'movimientos', collection: 'movimiento', clean: cleanMovimientoRow },
+  { key: 'fijos', collection: 'fijo', clean: cleanFijoRow },
 ]
 type MetaKey = 'profile' | 'settings' | 'activeFocus' | 'activeReading' | 'activeWorkout'
 const META: MetaKey[] = ['profile', 'settings', 'activeFocus', 'activeReading', 'activeWorkout']

@@ -40,6 +40,7 @@ import { faltaArchivo, recargarPorVersion, siFaltaArchivo } from './lib/version'
 
 const ReadingPage = lazy(() => import('./ReadingPage').then(m => ({ default: m.ReadingPage })).catch(e => siFaltaArchivo(e)))
 const FoodPage = lazy(() => import('./FoodPage').then(m => ({ default: m.FoodPage })).catch(e => siFaltaArchivo(e)))
+const FinanzasPage = lazy(() => import('./Finanzas').then(m => ({ default: m.FinanzasPage })).catch(e => siFaltaArchivo(e)))
 const MiRutina = lazy(() => import('./MiRutina').then(m => ({ default: m.MiRutina })).catch(e => siFaltaArchivo(e)))
 const TareasSimple = lazy(() => import('./TareasSimple').then(m => ({ default: m.TareasSimple })).catch(e => siFaltaArchivo(e)))
 const JardinPage = lazy(() => import('./Jardin').then(m => ({ default: m.JardinPage })).catch(e => siFaltaArchivo(e)))
@@ -53,6 +54,7 @@ import { votesOn } from './lib/identity'
 const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
   { id: 'Comida', icon: 'plato', label: 'Comida' },
+  { id: 'Finanzas', icon: 'dinero', label: 'Finanzas' },
   { id: 'Historial', icon: 'planta', label: 'Jardín' }, { id: 'Amigos', icon: 'amigos', label: 'Amigos' }, { id: 'Ajustes', icon: 'engrane', label: 'Ajustes' },
 ]
 // ?estirar=noche (o =manana, o solo ?estirar para la que toque por la hora): una etiqueta NFC junto a la cama abre el estiramiento.
@@ -85,7 +87,7 @@ const BOOT_CANDADO: string | null = (() => {
   return app
 })()
 /** ?ir=lectura abre esa sección (lo usan los avisos push). */
-const IR: Record<string, Section> = { comida: 'Comida', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
+const IR: Record<string, Section> = { comida: 'Comida', finanzas: 'Finanzas', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
 function sectionFromUrl(): Section {
   const url = new URL(window.location.href)
   const pedida = url.searchParams.get('ir') ?? ''
@@ -589,7 +591,7 @@ export default function App() {
     : <div className={`sync-pill sync-${status?.phase ?? 'local'} ${extra}`} role="status">{syncText}</div>
   const mods = modulesOf(data.settings)
   const competir = esCompetir(data.settings)
-  const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Lectura' ? mods.reading : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id !== 'Noche' && id !== 'Hábitos' && id !== 'Enfoque'
+  const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Lectura' ? mods.reading : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money : id !== 'Noche' && id !== 'Hábitos' && id !== 'Enfoque'
   const nav = NAV.filter(n => allowed(n.id) && (n.id !== 'Lectura' || competir))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
   const page: Section = allowed(section) ? section : inicioDe(data.settings, tabs.map(t => t.id))
@@ -615,6 +617,7 @@ export default function App() {
           {page === 'Entrenar' && <MiRutina key={trainingKey} data={data} commit={commit} onMessage={message} onIr={go} />}
           {page === 'Tareas' && <TareasSimple data={data} commit={commit} />}
           {page === 'Comida' && <FoodPage data={data} commit={commit} onMessage={message} />}
+          {page === 'Finanzas' && <FinanzasPage data={data} commit={commit} onMessage={message} />}
           {page === 'Historial' && <JardinPage data={data} />}
           {page === 'Amigos' && <AmigosPage data={data} commit={commit} onMessage={message} />}
           {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} />}

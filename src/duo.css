@@ -859,6 +859,7 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .duo-mas { --ia: var(--d-white); }
 .duo-libro { --ia: var(--d-red); --ic: var(--d-red-lip); }
 .duo-plato { --ia: var(--d-green); --ib: var(--d-green-light); --ic: var(--d-dim); }
+.duo-dinero { --ia: var(--d-green); --ib: var(--d-green-light); }
 .duo-tenis { --ia: var(--d-blue); --ib: var(--d-white); --ic: var(--d-white); }
 .duo-bici { --ia: var(--d-blue); --ic: var(--d-orange); }
 .duo-sol { --ia: var(--d-gold); --ic: var(--d-orange); }
@@ -1539,3 +1540,49 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 @keyframes d-hecho-trazo { to { stroke-dashoffset: 0; } }
 @keyframes d-hecho-sube { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .d-hecho, .d-hecho * { animation: none !important; } .d-hecho-check path { stroke-dashoffset: 0; } }
+
+.d-fin-acciones { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.d-fin-acciones .d-btn { min-height: 56px; padding: 0 6px; font-size: 16px; letter-spacing: .02em; white-space: nowrap; }
+.d-fin-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.d-fin-tipos .d-card { gap: 4px; padding: 14px; align-content: start; }
+.d-fin-tipos b { font-size: 18px; font-weight: 900; color: var(--d-ink); }
+.d-fin-tipos small { font-size: 14px; font-weight: 700; color: var(--d-faint); line-height: 1.3; }
+.d-fin-cuentas, .d-fin-movs, .d-fin-cats { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.d-fin-cuentas button, .d-fin-movs button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--d-line); border-radius: 16px; background: var(--d-surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.d-fin-cuentas button:active, .d-fin-movs button:active { transform: translateY(2px); }
+.d-fin-cuentas span, .d-fin-movs span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.d-fin-cuentas b, .d-fin-movs b { font-size: 17px; font-weight: 900; color: var(--d-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-fin-cuentas small, .d-fin-movs small { font-size: 14px; font-weight: 700; color: var(--d-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-fin-cuentas strong, .d-fin-movs strong { flex: none; font-size: 17px; font-weight: 900; color: var(--d-ink); font-variant-numeric: tabular-nums; }
+.d-fin strong.pos, .d-fin b.pos { color: var(--d-green-ink); }
+.d-fin strong.neg, .d-fin b.neg { color: var(--d-red); }
+.d-fin strong.mov { color: var(--d-faint); }
+.d-fin-tipo { flex: none; width: 12px; height: 34px; border-radius: 6px; background: var(--d-faint); }
+.d-fin-tipo.efectivo { background: var(--d-green); }
+.d-fin-tipo.debito { background: var(--d-blue); }
+.d-fin-tipo.credito { background: var(--d-orange); }
+.d-fin-tipo.ahorro { background: var(--d-gold); }
+.d-fin-mes { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.d-fin-mes h2 { flex: 1; text-align: center; }
+.d-fin-mes .d-x:disabled { opacity: .3; }
+.d-fin-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.d-fin-tiles div:last-child { grid-column: 1 / -1; }
+.d-fin-tiles div { display: grid; gap: 2px; padding: 10px 8px; border: 2px solid var(--d-line); border-radius: 14px; text-align: center; min-width: 0; }
+.d-fin-tiles span { font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--d-faint); }
+.d-fin-tiles b { font-size: 20px; font-weight: 900; color: var(--d-ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-fin-cats li { display: grid; gap: 5px; }
+.d-fin-cats div { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 800; color: var(--d-ink); }
+.d-fin-cats b { font-weight: 900; font-variant-numeric: tabular-nums; }
+.d-fin-cats small { color: var(--d-faint); font-weight: 700; }
+.d-fin-cats i { display: block; height: 8px; border-radius: 4px; background: var(--d-soft); overflow: hidden; }
+.d-fin-cats u { display: block; height: 100%; border-radius: 4px; background: var(--d-green); }
+.d-fin-dia { display: grid; gap: 8px; }
+.d-fin-dia + .d-fin-dia { margin-top: 6px; }
+.d-fin-fila { display: flex; align-items: center; gap: 12px; }
+.d-fin-fila > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.d-fin-fila b { font-size: 17px; font-weight: 900; color: var(--d-ink); }
+.d-fin-fila small { font-size: 14px; font-weight: 700; color: var(--d-faint); }
+.d-fin-toca { border-color: var(--d-gold); box-shadow: 0 4px 0 var(--d-gold); }
+.d-fin-monto { position: relative; }
+.d-fin-monto i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 24px; font-weight: 900; color: var(--d-faint); pointer-events: none; }
+.d-fin-monto .d-input { padding-left: 38px; font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }

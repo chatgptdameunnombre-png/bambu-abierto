@@ -39,7 +39,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
   const [step, setStep] = useState<Step>('wake')
   const [mood, setMood] = useState<Mood>('sueno')
   const [name, setName] = useState(initialName)
-  const [modules, setModules] = useState<Modules>({ reading: true, bible: false, training: true, focus: true, food: false })
+  const [modules, setModules] = useState<Modules>({ reading: true, bible: false, training: true, focus: true, food: false, money: false })
   const [picked, setPicked] = useState<string[]>([])
   const [custom, setCustom] = useState('')
   const [ticks, setTicks] = useState(0)

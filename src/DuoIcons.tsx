@@ -1,4 +1,4 @@
-export type DuoIconName = 'camara' | 'fuego' | 'rayo' | 'pesa' | 'cama' | 'check' | 'estrella' | 'lista' | 'planta' | 'casa' | 'engrane' | 'candado' | 'cofre' | 'mas' | 'reloj' | 'libro' | 'plato' | 'etiqueta' | 'sol' | 'escudo' | 'tenis' | 'bici' | 'espada' | 'caminar' | 'fantasma' | 'trofeo' | 'amigos'
+export type DuoIconName = 'camara' | 'fuego' | 'rayo' | 'pesa' | 'cama' | 'check' | 'estrella' | 'lista' | 'planta' | 'casa' | 'engrane' | 'candado' | 'cofre' | 'mas' | 'reloj' | 'libro' | 'plato' | 'etiqueta' | 'sol' | 'escudo' | 'tenis' | 'bici' | 'espada' | 'caminar' | 'fantasma' | 'trofeo' | 'amigos' | 'dinero'
 
 import type { ReactNode } from 'react'
 
@@ -73,6 +73,11 @@ const PATHS: Record<DuoIconName, ReactNode> = {
     <rect className="ib" x="13.5" y="12" width="5" height="7" rx="1.8" />
   </>,
   mas: <path className="sa thick" d="M16 7v18M7 16h18" />,
+  dinero: <>
+    <rect className="ia" x="3" y="8" width="26" height="16" rx="3.5" />
+    <circle className="ib" cx="16" cy="16" r="4.4" />
+    <path className="sb" d="M8 12.5v7M24 12.5v7" />
+  </>,
   reloj: <>
     <circle className="ia" cx="16" cy="16.5" r="12" />
     <path className="sb" d="M16 10.5v6.5l4 2.5" />

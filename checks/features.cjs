@@ -1867,7 +1867,7 @@ ok('cámara: medidor de profundidad, media repetición vale cero, ritmo y cuerpo
   assert.equal(hecho.settings.train.week[1].items[0].rounds, 5)
   assert.equal(hecho.settings.rutina2611, true)
   const nueva = R.seedWeek().week.flatMap(r => r ? r.items : [])
-  assert.ok(nueva.some(i => i.name === 'Dominadas' && i.target === 5) && nueva.some(i => i.name === 'Chin ups' && i.target === 7) && nueva.some(i => i.name === 'Curl de toalla inferior' && i.target === 20))
+  assert.ok(nueva.some(i => i.name === 'Dominadas' && i.target === 5) && nueva.some(i => i.name === 'Chin ups' && i.target === 5) && nueva.some(i => i.name === 'Curl de toalla inferior' && i.target === 20))
   assert.ok(!nueva.some(i => /lentas$/.test(i.name) && /^(Dominadas|Chin ups)/.test(i.name)))
   const conToques = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: { week: [{ title: 'Empuje', rounds: 3, items: [{ id: 't', name: 'Handstand toque de hombros', kind: 'reps', target: 3, quiet: '2026-11-20' }, { id: 'f', name: 'Fondos', kind: 'reps', target: 10 }] }, null, null, { title: 'Empuje B', rounds: 3, items: [{ id: 't2', name: 'Handstand toque de hombros', kind: 'reps', target: 3 }] }, null, null, null] } } })
   const toques = normalizeData(R.toquesA7(conToques))
@@ -2148,6 +2148,30 @@ async function nubeChecks() {
   assert.equal((await r.pull(delta.cursor)).rows.length, 0)
   await assert.rejects(fb.cuenta.crear('a@prueba.mx', 'otra12345', ''), /ya tiene cuenta/)
   await assert.rejects(fb.cuenta.entrar('a@prueba.mx', 'mala'), /no son correctos/)
+  {
+    const antesTok = fb.cuenta.guardada().idToken
+    assert.equal(await fb.confirmarContrasena('contrasena1'), true)
+    assert.equal(await fb.confirmarContrasena('mala'), false)
+    assert.equal(await fb.confirmarContrasena(''), false)
+    assert.equal(fb.cuenta.guardada().idToken, antesTok, 'confirmar no cambia la sesión')
+    const viejo = { location: global.location, history: global.history, fetch: global.fetch }
+    const prueba = async (hash, info, guardado = 'abc123') => {
+      store.set('bambu.google.finanzas', guardado)
+      global.location = { hash, pathname: '/bambu/', search: '', origin: 'https://tuagentedeia.com' }
+      global.history = { replaceState: () => { global.location.hash = '' } }
+      global.fetch = async u => String(u).startsWith('https://oauth2.googleapis.com/tokeninfo') ? { ok: true, json: async () => info } : viejo.fetch(u)
+      try { return [fb.googleFinanzas.pendiente(), await fb.googleFinanzas.volver(), store.has('bambu.google.finanzas'), global.location.hash] } finally { Object.assign(global, viejo) }
+    }
+    const bien = { aud: '705086353492-86q95kr5csg6ejmq17rbppt5l8gjsho2.apps.googleusercontent.com', email: 'A@prueba.mx', email_verified: 'true', nonce: 'abc123', exp: String(Math.floor(Date.now() / 1000) + 600) }
+    assert.deepEqual(await prueba('#id_token=x&state=abc123', bien), [true, true, false, ''], 'mismo correo confirmado por Google abre')
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, email: 'otro@gmail.com' }))[1], false, 'otra cuenta de Google no abre')
+    assert.equal((await prueba('#id_token=x&state=zzz', bien))[1], false, 'estado distinto no abre')
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, aud: 'otra-app' }))[1], false, 'token de otra app no abre')
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, nonce: 'otro' }))[1], false)
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, exp: '1' }))[1], false, 'vencido no abre')
+    assert.equal((await prueba('#error=access_denied&state=abc123', bien))[1], false, 'cancelar no abre')
+    assert.equal(fb.cuenta.guardada().idToken, antesTok, 'Google no cambia la sesión')
+  }
   await fb.publicarPerfil({ ...mine, uid: ana.uid, apodo: 'Ana' })
   const llaveAna = 'AnaLlaveSecreta12345'
   await fb.guardarPase(llaveAna, '2026-11-25T21:30:00-06:00')
@@ -2965,7 +2989,7 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.equal(normalizeData({ ...d, settings: { ...d.settings, hoyNo: { day: 'ayer', names: ['x'] } } }).settings.hoyNo, undefined)
   const viejo = normalizeData({ ...d, settings: { ...d.settings, train: { ...d.settings.train, week: d.settings.train.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === 'Dominadas' ? { ...i, target: 7 } : i) } : rt) } } })
   const m = normalizeData(R.dominadas2811(viejo))
-  for (const i of [2, 5]) { const dom = m.settings.train.week[i].items.find(x => x.name === 'Dominadas'); assert.deepEqual([dom.target, dom.rounds], [5, 3]); assert.equal(m.settings.train.week[i].items.find(x => x.name === 'Chin ups').target, 7) }
+  for (const i of [2, 5]) { const dom = m.settings.train.week[i].items.find(x => x.name === 'Dominadas'); assert.deepEqual([dom.target, dom.rounds], [5, 3]); assert.equal(m.settings.train.week[i].items.find(x => x.name === 'Chin ups').target, 5) }
   assert.equal(m.settings.dominadas2811, true)
   assert.ok(fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8').includes('dominadas2811(d)'))
   const src = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
@@ -3148,7 +3172,7 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   const m = normalizeData(R.rondas2811(viejo))
   for (const d of [2, 5]) {
     const it = m.settings.train.week[d].items
-    assert.deepEqual(['Dominadas', 'Chin ups'].map(n => { const x = it.find(i => i.name === n); return [x.target, x.rounds] }), [[5, 3], [7, 3]])
+    assert.deepEqual(['Dominadas', 'Chin ups'].map(n => { const x = it.find(i => i.name === n); return [x.target, x.rounds] }), [[5, 3], [5, 3]])
     assert.equal(it.find(i => i.name === 'Remo con toalla en barra').rounds, undefined, 'lo demás no cambia')
   }
   assert.equal(m.settings.rondas2811, true)
@@ -3195,4 +3219,48 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   const src = fs.readFileSync(path.join(__dirname, '../src/Finanzas.tsx'), 'utf8')
   assert.ok(src.includes("'Semanal'") && src.includes("'Anual'"))
   ok('gastos fijos cada semana o cada año: se anotan solos cada vez, sin repetir, y "No lo pagué" salta solo esa semana o ese año')
+}
+{
+  const K = moduleOf('clave')
+  const R = moduleOf('rutina')
+  ;(async () => {
+    const ss = new Map(); const antes = global.sessionStorage
+    global.sessionStorage = { getItem: k => ss.has(k) ? ss.get(k) : null, setItem: (k, v) => ss.set(k, String(v)), removeItem: k => ss.delete(k) }
+    try {
+      const c = await K.crearClave('Bambú 2026')
+      assert.equal(c.iter, 150000); assert.equal(c.salt.length, 24); assert.equal(c.hash.length, 44)
+      assert.ok(!JSON.stringify(c).includes('Bambú'), 'no guarda la contraseña')
+      assert.equal(await K.revisarClave('Bambú 2026', c), true)
+      assert.equal(await K.revisarClave('bambú 2026', c), false)
+      assert.equal(await K.revisarClave('', c), false)
+      const otra = await K.crearClave('Bambú 2026')
+      assert.notEqual(otra.hash, c.hash, 'cada vez con sal distinta')
+      await assert.rejects(K.crearClave('123'))
+      assert.deepEqual(K.cleanClave(c), c)
+      for (const malo of [null, {}, { ...c, iter: 10 }, { ...c, hash: 'x' }, { ...c, salt: c.salt + 'x' }]) assert.equal(K.cleanClave(malo), undefined)
+      const d = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, finanzasClave: c } })
+      assert.deepEqual(d.settings.finanzasClave, c, 'viaja en los ajustes')
+      assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, finanzasClave: { salt: 'a', hash: 'b', iter: 1 } } }).settings.finanzasClave, undefined)
+      assert.equal(K.finanzasAbierta(), false); K.abrirFinanzas(); assert.equal(K.finanzasAbierta(), true); K.cerrarFinanzas(); assert.equal(K.finanzasAbierta(), false)
+      const t0 = 1_000_000
+      for (let i = 0; i < 4; i++) K.anotarFallo(t0 + i)
+      assert.equal(K.esperaRestante(t0 + 5), 0, '4 fallos todavía no esperan')
+      K.anotarFallo(t0 + 10)
+      assert.equal(K.esperaRestante(t0 + 10), 30000); assert.equal(K.esperaRestante(t0 + 25000), 5010)
+      assert.equal(K.esperaRestante(t0 + 40011), 0)
+      K.anotarFallo(t0 + 50000); assert.equal(K.esperaRestante(t0 + 50001), 0, 'después de esperar vuelve a contar desde uno')
+      K.abrirFinanzas(); assert.equal(K.esperaRestante(t0 + 50002), 0, 'abrir borra los fallos')
+    } finally { global.sessionStorage = antes }
+    const fin = fs.readFileSync(path.join(__dirname, '../src/Finanzas.tsx'), 'utf8')
+    assert.ok(fin.includes('if (clave && !abierta) return <Candado') && fin.includes("cerrarFinanzas() }") && fin.includes('FUERA_MS'))
+    assert.ok(fin.indexOf('if (clave && !abierta)') < fin.indexOf('function FinanzasContenido'), 'nada de dinero se pinta antes del candado')
+    const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
+    assert.ok(app.includes('googleFinanzas.volver()') && app.includes("go('Finanzas')") && app.includes('chin2811(d)'))
+    const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.seedWeek() } })
+    const viejo = normalizeData({ ...base, settings: { ...base.settings, train: { ...base.settings.train, week: base.settings.train.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === 'Chin ups' ? { ...i, target: 7 } : i) } : rt) } } })
+    const m = normalizeData(R.chin2811(viejo))
+    for (const i of [2, 5]) { const x = m.settings.train.week[i].items.find(it => it.name === 'Chin ups'); assert.deepEqual([x.target, x.rounds], [5, 3]) }
+    assert.equal(R.seedWeek().week[2].items.find(i => i.name === 'Chin ups').target, 5)
+    ok('Finanzas con contraseña: huella con sal (nunca el texto), 5 intentos y espera de 30 s, se cierra al salir; chin ups a 5')
+  })().catch(e => { console.error(e); process.exit(1) })
 }

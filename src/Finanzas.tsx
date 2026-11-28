@@ -1,9 +1,11 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { dateKey, linkPago, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type Movimiento, type MovTipo } from './lib/model'
 import { activas, aCentavos, borrarMov, cadaTexto, CATEGORIAS_GASTO, DIAS_SEMANA, CATEGORIAS_INGRESO, confirmar, fijosMes, guardarCuenta, guardarFijo, guardarMov, mesCuenta, mesDe, mesMas, movimientosMes, nombreMes, pesos, porConfirmar, quitarCuenta, quitarFijo, resumenMes, saldoDe, TIPO_CUENTA, totales, type NuevoMov } from './lib/finanzas'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { Sheet } from './Sheet'
 import { haptic } from './lib/haptic'
+import { abrirFinanzas, anotarFallo, cerrarFinanzas, crearClave, esperaRestante, finanzasAbierta, FUERA_MS, MIN_CLAVE, revisarClave } from './lib/clave'
+import { confirmarContrasena, googleFinanzas } from './lib/firebase'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = { data: AppData; commit: Commit; onMessage: (t: string, undo?: () => void) => void }
@@ -51,10 +53,64 @@ function Flecha({ izq }: { izq?: boolean }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={izq ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
 
-export function FinanzasPage({ data, commit, onMessage }: Props) {
+const LogoGoogle = () => <svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><path className="g-r" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5Z" /><path className="g-b" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1Z" /><path className="g-y" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2Z" /><path className="g-g" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48Z" /></svg>
+
+export function FinanzasPage(props: Props) {
+  const clave = props.data.settings.finanzasClave
+  const [abierta, setAbierta] = useState(() => !clave || finanzasAbierta())
+  useEffect(() => {
+    let oculta = 0
+    const ver = () => {
+      if (document.hidden) { oculta = Date.now(); return }
+      if (oculta && Date.now() - oculta > FUERA_MS) { cerrarFinanzas(); setAbierta(false) }
+      oculta = 0
+    }
+    document.addEventListener('visibilitychange', ver)
+    return () => { document.removeEventListener('visibilitychange', ver); cerrarFinanzas() }
+  }, [])
+  if (clave && !abierta) return <Candado clave={clave} onAbrir={() => { abrirFinanzas(); setAbierta(true) }} />
+  return <FinanzasContenido {...props} />
+}
+
+function Candado({ clave, onAbrir }: { clave: NonNullable<AppData['settings']['finanzasClave']>; onAbrir: () => void }) {
+  const [texto, setTexto] = useState('')
+  const [modo, setModo] = useState<'clave' | 'cuenta'>('clave')
+  const [error, setError] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [, setTic] = useState(0)
+  const espera = esperaRestante()
+  useEffect(() => { if (!espera) return; const t = window.setInterval(() => setTic(x => x + 1), 1000); return () => window.clearInterval(t) }, [espera > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  async function probar() {
+    if (!texto || ocupado || esperaRestante()) return
+    setOcupado(true); setError('')
+    const ok = modo === 'clave' ? await revisarClave(texto, clave) : await confirmarContrasena(texto)
+    setOcupado(false)
+    if (ok) { haptic([10, 20, 10]); onAbrir(); return }
+    haptic([40, 60, 40]); anotarFallo(); setTexto('')
+    setError(modo === 'clave' ? 'Esa no es la contraseña de Finanzas.' : 'Esa no es la contraseña de tu cuenta.')
+  }
+  return <section className="d-page d-fin">
+    <div className="d-hero green">
+      <div className="d-hero-text"><p>Finanzas</p><h1>Protegida</h1><span>{modo === 'clave' ? 'Escribe tu contraseña para entrar' : 'Escribe la contraseña de tu cuenta Bambú'}</span></div>
+      <DuoIcon name="candado" size={64} />
+    </div>
+    <form className="d-card d-fin-candado" onSubmit={e => { e.preventDefault(); void probar() }}>
+      <label className="d-field"><span>{modo === 'clave' ? 'Contraseña de Finanzas' : 'Contraseña de tu cuenta'}</span>
+        <input className="d-input" type="password" autoFocus autoComplete={modo === 'clave' ? 'off' : 'current-password'} enterKeyHint="go" value={texto} onChange={e => { setTexto(e.target.value); setError('') }} /></label>
+      {espera > 0 ? <p className="d-hint left red">Muchos intentos. Espera {Math.ceil(espera / 1000)} s.</p> : error && <p className="d-hint left red">{error}</p>}
+      <button type="submit" className="d-btn green wide" disabled={!texto || ocupado || espera > 0}>{ocupado ? 'Revisando…' : 'Abrir'}</button>
+      <div className="d-auth-or"><span>o</span></div>
+      <button type="button" className="d-google" onClick={() => googleFinanzas.ir()}><LogoGoogle />Abrir con Google</button>
+      <button type="button" className="d-link" onClick={() => { setModo(m => m === 'clave' ? 'cuenta' : 'clave'); setTexto(''); setError('') }}>{modo === 'clave' ? '¿La olvidaste? Usa la contraseña de tu cuenta' : 'Usar la contraseña de Finanzas'}</button>
+    </form>
+  </section>
+}
+
+function FinanzasContenido({ data, commit, onMessage }: Props) {
   const hoy = dateKey()
   const [mes, setMes] = useState(mesDe(hoy))
   const [abierto, setAbierto] = useState<Abierto | null>(null)
+  const [claveAbierta, setClaveAbierta] = useState(false)
   const cuentas = activas(data)
   const nombreDe = useMemo(() => new Map(data.cuentas.map(c => [c.id, c.nombre])), [data.cuentas])
   const t = totales(data)
@@ -178,6 +234,12 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
       </div>
     </>}
 
+    {data.settings.finanzasAviso && <div className="d-card d-fin-proteger">
+      <label className="d-fin-switch"><input type="checkbox" checked={!!data.settings.finanzasClave} onChange={e => { haptic(6); if (e.target.checked) setClaveAbierta(true); else if (window.confirm('¿Quitar la contraseña de Finanzas? Cualquiera con tu teléfono podrá ver esta sección.')) { commit(d => { const { finanzasClave: _, ...resto } = d.settings; return { ...d, settings: resto } }); onMessage('Finanzas ya no pide contraseña.') } }} />
+        <span><b>Pedir contraseña para entrar</b><small>{data.settings.finanzasClave ? 'Activada. Se cierra al salir de Finanzas.' : 'Protección extra para esta sección.'}</small></span></label>
+      {data.settings.finanzasClave && <button type="button" className="d-link" onClick={() => setClaveAbierta(true)}>Cambiar contraseña</button>}
+    </div>}
+    {claveAbierta && <ClaveSheet cambiar={!!data.settings.finanzasClave} onClose={() => setClaveAbierta(false)} onGuardar={async nueva => { const c = await crearClave(nueva); commit(d => ({ ...d, settings: { ...d.settings, finanzasClave: c } })); abrirFinanzas(); setClaveAbierta(false); onMessage('Listo: Finanzas pide contraseña al entrar.') }} />}
     {abierto?.que === 'mov' && <MovSheet data={data} hoy={hoy} tipo={abierto.tipo} mov={abierto.mov} onClose={cerrar}
       onGuardar={m => { commit(d => guardarMov(d, m, abierto.mov?.id)); if (abierto.mov?.porConfirmar) { cerrar(); return } onMessage(abierto.mov ? 'Movimiento corregido.' : m.tipo === 'gasto' ? `Gasto anotado: ${pesos(m.monto)}.` : m.tipo === 'ingreso' ? `Ingreso anotado: ${pesos(m.monto)}.` : `Movido: ${pesos(m.monto)}.`); cerrar() }}
       onBorrar={abierto.mov ? () => { const m = abierto.mov!; commit(d => borrarMov(d, m.id)); onMessage(m.fijo ? 'Borrado. Ese gasto fijo no se vuelve a anotar este mes.' : 'Movimiento borrado.', m.fijo ? undefined : () => commit(d => d.movimientos.some(x => x.id === m.id) ? d : { ...d, movimientos: [...d.movimientos, m] })); cerrar() } : undefined} />}
@@ -188,6 +250,21 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
       onGuardar={f => { commit(d => guardarFijo(d, f, abierto.fijo?.id)); onMessage(`${f.nombre} guardado.`); cerrar() }}
       onQuitar={abierto.fijo ? () => { const f = abierto.fijo!; commit(d => quitarFijo(d, f.id)); onMessage(`${f.nombre} quitado.`); cerrar() } : undefined} />}
   </section>
+}
+
+function ClaveSheet({ cambiar, onClose, onGuardar }: { cambiar: boolean; onClose: () => void; onGuardar: (c: string) => Promise<void> }) {
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const falta = a.length < MIN_CLAVE ? `Mínimo ${MIN_CLAVE} caracteres` : a !== b ? 'Repítela igual' : ''
+  return <Sheet title={cambiar ? 'Cambiar contraseña' : 'Contraseña de Finanzas'} onClose={onClose}>
+    <p className="d-hint left d-fin-nota">Se pide cada vez que entres a Finanzas. Si la olvidas, puedes abrir con Google o con la contraseña de tu cuenta.</p>
+    <label className="d-field"><span>Contraseña nueva</span><input className="d-input" type="password" autoComplete="new-password" autoFocus value={a} onChange={e => setA(e.target.value)} /></label>
+    <label className="d-field"><span>Repítela</span><input className="d-input" type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} /></label>
+    <Pie>
+      <button type="button" className="d-btn green wide" disabled={!!falta || ocupado} onClick={() => { if (falta || ocupado) return; setOcupado(true); void onGuardar(a).finally(() => setOcupado(false)) }}>{falta || (ocupado ? 'Guardando…' : 'Guardar contraseña')}</button>
+    </Pie>
+  </Sheet>
 }
 
 function Chips<T extends string>({ opciones, valor, on, label, color }: { opciones: [T, string][]; valor: T | '' | undefined; on: (v: T) => void; label: string; color?: (v: T) => string }) {

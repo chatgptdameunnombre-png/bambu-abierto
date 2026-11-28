@@ -1647,3 +1647,7 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
   .d-fin-dos { grid-template-columns: 1fr; }
   .d-fin-tipo-sel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.d-fin-candado { gap: 14px; }
+.d-fin-candado .d-link { justify-self: center; }
+.d-fin-proteger { gap: 6px; }
+.d-fin-proteger .d-link { justify-self: start; padding-left: 0; }

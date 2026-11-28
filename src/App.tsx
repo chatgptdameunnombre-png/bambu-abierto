@@ -11,11 +11,11 @@ import { activeHabits, dateKey, EMPTY_DATA, modulesOf, type AppData } from './li
 import { bedAction, nfcServerAction, trainingAction } from './lib/nfcActions'
 import { devolver2611 } from './lib/minutos'
 import { PaseAbierto } from './PaseAbierto'
-import { ajustarRutina2611, clockOf, deshacerRondas2611, toquesA7, hspuA3, quitar2611, pistol2711, lsit2711, metas2711, cuerda2711, talones2711, legs2711, orden2711, habilidades2711, pecho2711, ajuste2711, cierre2711, planche2711, dominadas2811, rondas2811 } from './lib/rutina'
+import { ajustarRutina2611, clockOf, deshacerRondas2611, toquesA7, hspuA3, quitar2611, pistol2711, lsit2711, metas2711, cuerda2711, talones2711, legs2711, orden2711, habilidades2711, pecho2711, ajuste2711, cierre2711, planche2711, dominadas2811, rondas2811, chin2811 } from './lib/rutina'
 import { semanaVacia } from './lib/armar'
 import { applyRecords, diffRecords, toRecords, type RecordRow } from './lib/records'
 import { SyncEngine, type SyncStatus } from './lib/sync'
-import { cuenta, cuentaActiva as cloudConfigured, remoto, reportarFallo, type Sesion } from './lib/firebase'
+import { cuenta, cuentaActiva as cloudConfigured, googleFinanzas, remoto, reportarFallo, type Sesion } from './lib/firebase'
 import { logAuth, setAuthLogOwner } from './lib/authLog'
 import { usePublicarPerfil } from './Tablas'
 import { usePublicarEstado } from './Widget'
@@ -51,6 +51,7 @@ const Cargando = () => <p className="d-hint">Cargando…</p>
 const VERSION = (() => { try { return new URL(import.meta.url).pathname.split('/').pop() ?? '' } catch { return '' } })()
 import { votesOn } from './lib/identity'
 import { cobrarFijos } from './lib/finanzas'
+import { abrirFinanzas } from './lib/clave'
 
 const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
@@ -321,7 +322,8 @@ export default function App() {
     if (ready && cloudReady && esKiki && data.profile.onboardingComplete && !data.settings.planche2711) commit(d => d.settings.planche2711 ? d : planche2711(d))
     if (ready && cloudReady && esKiki && data.profile.onboardingComplete && !data.settings.dominadas2811) commit(d => d.settings.dominadas2811 ? d : dominadas2811(d))
     if (ready && cloudReady && esKiki && data.profile.onboardingComplete && !data.settings.rondas2811) commit(d => d.settings.rondas2811 ? d : rondas2811(d))
-  }, [ready, cloudReady, esKiki, data.profile.onboardingComplete, data.settings.rutina2611, data.settings.rondas2611, data.settings.toques2611, data.settings.hspu2611, data.settings.quitar2611, data.settings.devolver2611, data.settings.pistol2711, data.settings.lsit2711, data.settings.metas2711, data.settings.cuerda2711, data.settings.talones2711, data.settings.legs2711, data.settings.orden2711, data.settings.habilidades2711, data.settings.pecho2711, data.settings.ajuste2711, data.settings.cierre2711, data.settings.planche2711, data.settings.dominadas2811, data.settings.rondas2811]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (ready && cloudReady && esKiki && data.profile.onboardingComplete && !data.settings.chin2811) commit(d => d.settings.chin2811 ? d : chin2811(d))
+  }, [ready, cloudReady, esKiki, data.profile.onboardingComplete, data.settings.rutina2611, data.settings.rondas2611, data.settings.toques2611, data.settings.hspu2611, data.settings.quitar2611, data.settings.devolver2611, data.settings.pistol2711, data.settings.lsit2711, data.settings.metas2711, data.settings.cuerda2711, data.settings.talones2711, data.settings.legs2711, data.settings.orden2711, data.settings.habilidades2711, data.settings.pecho2711, data.settings.ajuste2711, data.settings.cierre2711, data.settings.planche2711, data.settings.dominadas2811, data.settings.rondas2811, data.settings.chin2811]) // eslint-disable-line react-hooks/exhaustive-deps
   const fijosHoy = modulesOf(data.settings).money && data.fijos.length ? dateKey() : ''
   useEffect(() => {
     if (ready && cloudReady && fijosHoy) commit(d => cobrarFijos(d, fijosHoy))
@@ -439,6 +441,10 @@ export default function App() {
   }, [data, ready])
 
   const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; setSection(next); setLost(false); window.scrollTo({ top: 0 }) }, [])
+  useEffect(() => {
+    if (!googleFinanzas.pendiente()) return
+    googleFinanzas.volver().then(ok => { if (ok) { abrirFinanzas(); go('Finanzas') } else message('Google no confirmó que eres tú. Intenta otra vez.') }).catch(() => message('No se pudo confirmar con Google. Revisa tu conexión.'))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const goHome = useCallback(() => { window.history.replaceState({}, '', window.location.pathname); go('Hoy') }, [go])
   const reportar = useCallback(async (error: Error, donde: string): Promise<Envio> => {
     try {

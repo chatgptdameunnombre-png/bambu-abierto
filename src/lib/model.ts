@@ -1,6 +1,7 @@
 import { cleanActiveReading, readingDetail, type ActiveReading, type ReadingDetail } from './readingSession'
 import { normalizeTasks, provenance, type PersonalTask, type Provenance } from './personal'
 import type { Anchors, DayPromise, PromiseKind } from './vara'
+import { cleanClave, type ClaveFin } from './clave'
 
 // ── Lectura ──────────────────────────────────────────────────────────────
 export type BibleRange = { book: number; from: number; to: number }
@@ -125,6 +126,8 @@ export type Settings = {
   dominadas2811?: boolean
   rondas2811?: boolean
   finanzasAviso?: boolean
+  finanzasClave?: ClaveFin
+  chin2811?: boolean
   hoyNo?: { day: string; names: string[] }
 }
 /** `north` es en quién te quieres convertir, con tus palabras. La reflexión de la noche te lo pregunta. */
@@ -554,6 +557,8 @@ export function cleanSettings(value: unknown): Settings {
     dominadas2811: v.dominadas2811 === true ? true : undefined,
     rondas2811: v.rondas2811 === true ? true : undefined,
     finanzasAviso: v.finanzasAviso === true ? true : undefined,
+    finanzasClave: cleanClave(v.finanzasClave),
+    chin2811: v.chin2811 === true ? true : undefined,
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     tablas: cleanTablas(v.tablas),
     amigos: cleanAmigos(v.amigos),

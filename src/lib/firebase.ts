@@ -167,6 +167,43 @@ export const google = {
   },
 }
 
+const GOOGLE_FIN = 'bambu.google.finanzas'
+/** Abrir Finanzas con Google: Google confirma el correo de esta cuenta. No cambia la sesión ni crea cuentas. */
+export const googleFinanzas = {
+  ir() {
+    const s = actual
+    if (!s) return
+    const estado = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+    try { localStorage.setItem(GOOGLE_FIN, estado) } catch { return }
+    const q = new URLSearchParams({ client_id: GOOGLE_CLIENT, redirect_uri: regreso(), response_type: 'id_token', scope: 'openid email', nonce: estado, state: estado, login_hint: s.email ?? '', prompt: 'select_account' })
+    location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${q}`)
+  },
+  pendiente() { try { return google.pendiente() && !!localStorage.getItem(GOOGLE_FIN) } catch { return false } },
+  async volver(): Promise<boolean> {
+    const h = new URLSearchParams(location.hash.slice(1))
+    const idToken = h.get('id_token')
+    history.replaceState(null, '', `${location.pathname}${location.search}`)
+    let guardado: string | null = null
+    try { guardado = localStorage.getItem(GOOGLE_FIN); localStorage.removeItem(GOOGLE_FIN) } catch { guardado = null }
+    const s = actual
+    if (!idToken || !guardado || !s?.email || h.get('state') !== guardado) return false
+    const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`)
+    if (!r.ok) return false
+    const info = await r.json() as Record<string, unknown>
+    return info.aud === GOOGLE_CLIENT && String(info.email_verified) === 'true' && info.nonce === guardado
+      && String(info.email ?? '').toLowerCase() === s.email.toLowerCase() && Number(info.exp) * 1000 > Date.now()
+  },
+}
+/** Confirma la contraseña de la cuenta sin tocar la sesión guardada. */
+export async function confirmarContrasena(password: string): Promise<boolean> {
+  const s = actual
+  if (!s?.email || !password) return false
+  try {
+    const j = await post(`${AUTH}:signInWithPassword?key=${API_KEY}`, { email: s.email, password, returnSecureToken: true })
+    return desdeAuth(j).uid === s.uid
+  } catch { return false }
+}
+
 export const correoVerificado = () => { const s = cuenta.guardada(); return !s || claims(s.idToken).email_verified === true }
 export async function mandarVerificacion(): Promise<void> {
   await post(`${AUTH}:sendOobCode?key=${API_KEY}`, { requestType: 'VERIFY_EMAIL', idToken: await token() })

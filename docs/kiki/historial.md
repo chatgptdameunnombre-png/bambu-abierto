@@ -58,6 +58,8 @@ Commits del sitio donde se publicó cada cambio.
 | `471ec8d` (28-nov) | Práctica de handstand por intentos: un solo Empezar y el reloj alterna 30 s arriba (azul) y 30 s de descanso (amarillo), 5 veces, con sonido y vibración en cada cambio. "¿Cómo se hace?" en la rutina abre una guía corta de cada habilidad (handstand, ranita, planche, pike, front y back lever, muscle up, L sit, compresión y estiramiento). |
 | `03be8c6` (28-nov) | "Hoy no" en la rutina: quita un ejercicio solo por hoy (vuelve solo al día siguiente; "Regresar" lo devuelve). Dominadas a 5 por serie. |
 | `a055e62` (28-nov) | Finanzas (se prende en Ajustes → Módulos, apagada al inicio): cuentas de efectivo, débito, crédito (como deuda) y ahorro; gastos, ingresos y mover dinero entre cuentas; resumen del mes por categoría; gastos fijos que se anotan con un toque. Solo la ve su dueño, con su propio aviso y consentimiento. |
+| `1fc5453` (28-nov) | Finanzas mejorada: saldo opcional por cuenta, "Solo anotar" o anotar sin descontar, gastos fijos que se anotan solos y preguntan "¿Lo pagaste?", link para ir a pagar, iconos por cuenta y colores por categoría, botón de guardar siempre a la vista. |
+| `ca08717` (28-nov) | Al abrir, Bambú primero baja lo nuevo de la nube antes de guardar nada (un dispositivo con datos viejos ya no pisa los ajustes de otro). Gastos fijos semanales y anuales. Dominadas y chin ups a 3 rondas. |
 
 ## Decisiones de Kiki
 

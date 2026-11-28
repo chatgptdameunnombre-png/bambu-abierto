@@ -94,6 +94,18 @@ function normalizeTasks(value) {
 	});
 }
 //#endregion
+//#region src/lib/clave.ts
+function cleanClave(v) {
+	if (!v || typeof v !== "object") return void 0;
+	const { salt, hash, iter } = v;
+	const b = (s, n) => typeof s === "string" && s.length === n && /^[A-Za-z0-9+/]+=*$/.test(s);
+	return b(salt, 24) && b(hash, 44) && typeof iter === "number" && Number.isInteger(iter) && iter >= 1e5 && iter <= 2e6 ? {
+		salt,
+		hash,
+		iter
+	} : void 0;
+}
+//#endregion
 //#region src/lib/model.ts
 var ALL_MODULES = {
 	reading: true,
@@ -853,6 +865,8 @@ function cleanSettings(value) {
 		dominadas2811: v.dominadas2811 === true ? true : void 0,
 		rondas2811: v.rondas2811 === true ? true : void 0,
 		finanzasAviso: v.finanzasAviso === true ? true : void 0,
+		finanzasClave: cleanClave(v.finanzasClave),
+		chin2811: v.chin2811 === true ? true : void 0,
 		hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? {
 			day: v.hoyNo.day,
 			names: [...new Set(v.hoyNo.names.filter((n) => typeof n === "string" && n.length > 0 && n.length <= 80))].slice(0, 40)
@@ -2444,7 +2458,7 @@ var PULL = [
 	[
 		"Chin ups",
 		"reps",
-		7,
+		5,
 		{ rounds: 3 }
 	],
 	s("Colgarse de la barra", 30)

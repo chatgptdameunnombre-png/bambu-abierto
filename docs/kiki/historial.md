@@ -60,6 +60,7 @@ Commits del sitio donde se publicó cada cambio.
 | `a055e62` (28-nov) | Finanzas (se prende en Ajustes → Módulos, apagada al inicio): cuentas de efectivo, débito, crédito (como deuda) y ahorro; gastos, ingresos y mover dinero entre cuentas; resumen del mes por categoría; gastos fijos que se anotan con un toque. Solo la ve su dueño, con su propio aviso y consentimiento. |
 | `1fc5453` (28-nov) | Finanzas mejorada: saldo opcional por cuenta, "Solo anotar" o anotar sin descontar, gastos fijos que se anotan solos y preguntan "¿Lo pagaste?", link para ir a pagar, iconos por cuenta y colores por categoría, botón de guardar siempre a la vista. |
 | `ca08717` (28-nov) | Al abrir, Bambú primero baja lo nuevo de la nube antes de guardar nada (un dispositivo con datos viejos ya no pisa los ajustes de otro). Gastos fijos semanales y anuales. Dominadas y chin ups a 3 rondas. |
+| `5eeeeec` (28-nov) | Finanzas con contraseña: interruptor "Pedir contraseña para entrar"; se abre con esa contraseña, con Google (mismo correo de la cuenta) o con la contraseña de la cuenta. Se cierra al salir de Finanzas o tras un minuto en segundo plano; 5 intentos y espera de 30 s. Chin ups a 5. |
 
 ## Decisiones de Kiki
 

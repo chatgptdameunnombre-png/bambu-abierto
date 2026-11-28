@@ -3,6 +3,7 @@ import { dateKey, linkPago, type AppData, type Cuenta, type CuentaTipo, type Gas
 import { activas, aCentavos, borrarMov, cadaTexto, CATEGORIAS_GASTO, DIAS_SEMANA, CATEGORIAS_INGRESO, confirmar, fijosMes, guardarCuenta, guardarFijo, guardarMov, mesCuenta, mesDe, mesMas, movimientosMes, nombreMes, pesos, porConfirmar, quitarCuenta, quitarFijo, resumenMes, saldoDe, TIPO_CUENTA, totales, type NuevoMov } from './lib/finanzas'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { Sheet } from './Sheet'
+import { LogoGoogle } from './LogoGoogle'
 import { haptic } from './lib/haptic'
 import { abrirFinanzas, anotarFallo, cerrarFinanzas, crearClave, esperaRestante, finanzasAbierta, FUERA_MS, MIN_CLAVE, revisarClave } from './lib/clave'
 import { confirmarContrasena, googleFinanzas } from './lib/firebase'
@@ -53,7 +54,6 @@ function Flecha({ izq }: { izq?: boolean }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={izq ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
 
-const LogoGoogle = () => <svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><path className="g-r" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5Z" /><path className="g-b" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1Z" /><path className="g-y" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2Z" /><path className="g-g" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48Z" /></svg>
 
 export function FinanzasPage(props: Props) {
   const clave = props.data.settings.finanzasClave
@@ -142,6 +142,12 @@ function FinanzasContenido({ data, commit, onMessage }: Props) {
       <DuoIcon name="dinero" size={64} />
     </div>
 
+    {data.settings.finanzasPideGoogle && !protegida && <div className="d-card d-fin-toca">
+      <h2>Falta un paso</h2>
+      <p className="d-hint left">Elegiste proteger Finanzas con Google. Confirma tu cuenta una vez para activarlo.</p>
+      <button type="button" className="d-google" onClick={() => googleFinanzas.ir('activar')}><LogoGoogle />Confirmar con Google</button>
+      <button type="button" className="d-link" onClick={() => commit(d => { const { finanzasPideGoogle: _, ...resto } = d.settings; return { ...d, settings: resto } })}>Mejor sin contraseña</button>
+    </div>}
     {!data.settings.finanzasAviso ? <div className="d-card d-fin-aviso">
       <h2>Solo tú ves esto</h2>
       <p className="d-hint left">Tus cuentas, saldos, gastos e ingresos se guardan en tu cuenta para mostrártelos. No salen en amigos, tablas ni en tu perfil, y no se usan para nada más. Bambú no se conecta a tu banco ni te pide números de tarjeta.</p>

@@ -3271,3 +3271,27 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
     ok('Finanzas protegida con contraseña o con Google: huella con sal (nunca el texto), Google se confirma antes de activarlo, 5 intentos y espera de 30 s, se cierra al salir; chin ups a 5')
   })().catch(e => { console.error(e); process.exit(1) })
 }
+{
+  const vite = fs.readFileSync(path.join(__dirname, '../vite.config.ts'), 'utf8')
+  const csp = (vite.match(/"connect-src [^"]+"/) || [''])[0]
+  const codigo = ['firebase.ts', 'finanzas.ts', 'clave.ts'].map(f => fs.readFileSync(path.join(__dirname, '../src/lib', f), 'utf8')).join('\n')
+  const hosts = [...new Set((codigo.match(/https:\/\/[a-z0-9.-]+\.googleapis\.com/g) || []))]
+  for (const h of hosts) assert.ok(csp.includes(h), `la regla de seguridad (CSP) debe permitir ${h}`)
+  assert.ok(csp.includes('https://oauth2.googleapis.com'), 'Abrir con Google necesita validar en oauth2.googleapis.com')
+  ok('la regla de seguridad de la página permite cada servidor de Google que usa el código (Abrir con Google fallaba por esto)')
+}
+{
+  const ob = fs.readFileSync(path.join(__dirname, '../src/Onboarding.tsx'), 'utf8')
+  assert.ok(ob.includes("['wake', 'modules', 'finanzas', ...edad]") && ob.includes("['wake', 'modules', 'finanzas', ...edad, 'habits']"), 'la bienvenida pregunta por finanzas en los dos caminos')
+  assert.ok(ob.includes('¿Quieres llevar tus finanzas?') && ob.includes("'Con contraseña'") && ob.includes("'Con Google'") && ob.includes("'Sin contraseña'"))
+  assert.ok(ob.includes('money: finanzas ===') && ob.includes('crearClave(claveA)') && !/claveA[^)]*onComplete/.test(ob), 'la contraseña se guarda como huella, nunca el texto')
+  const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
+  assert.ok(app.includes('finanzasAviso: true') && app.includes('finanzasClave: r.finanzas.clave') && app.includes("finanzasPideGoogle: true"))
+  assert.ok(app.includes('finanzasPideGoogle: __'), 'al confirmar Google se quita el paso pendiente')
+  const fin = fs.readFileSync(path.join(__dirname, '../src/Finanzas.tsx'), 'utf8')
+  assert.ok(fin.includes('Falta un paso') && fin.includes("googleFinanzas.ir('activar')"))
+  const s = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, finanzasPideGoogle: true } }).settings
+  assert.equal(s.finanzasPideGoogle, true)
+  assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, finanzasPideGoogle: true, finanzasGoogle: true } }).settings.finanzasPideGoogle, undefined, 'ya activado no pide el paso')
+  ok('bienvenida: ¿llevar finanzas? y cómo protegerlas (contraseña, Google o sin contraseña)')
+}

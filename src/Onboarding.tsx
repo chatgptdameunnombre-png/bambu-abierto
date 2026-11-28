@@ -5,8 +5,11 @@ import { haptic } from './lib/haptic'
 import { Chips, Stepper, celebrate } from './ui'
 import { burst } from './juice'
 import type { Mood } from './lib/brote'
+import { crearClave, MIN_CLAVE, type ClaveFin } from './lib/clave'
+import { LogoGoogle } from './LogoGoogle'
 
-export type OnboardingResult = { name: string; modules: Modules; habits: HabitDef[]; firstVotes: string[]; competir: boolean; age?: number; sinEdad?: boolean }
+export type FinanzasInicio = { proteger: 'clave' | 'google' | 'nada'; clave?: ClaveFin }
+export type OnboardingResult = { name: string; modules: Modules; habits: HabitDef[]; firstVotes: string[]; competir: boolean; age?: number; sinEdad?: boolean; finanzas?: FinanzasInicio }
 type Props = { initialName: string; onComplete: (result: OnboardingResult) => void }
 
 /** Hábitos de ejemplo para elegir. Ninguno es obligatorio: cada quien arma los suyos. */
@@ -24,7 +27,7 @@ const MODULES: { key: keyof Modules; label: string; text: string }[] = [
   { key: 'bible', label: 'Biblia', text: 'Los capítulos que lees y tu avance en toda la Biblia.' },
   { key: 'food', label: 'Comida', text: 'Registra lo que comes en segundos.' },
 ]
-type Step = 'wake' | 'modules' | 'edad' | 'habits' | 'grow'
+type Step = 'wake' | 'modules' | 'finanzas' | 'edad' | 'habits' | 'grow'
 const ESTRELLAS = [[12, 18, 0], [26, 9, 1.1], [41, 22, 2.3], [58, 12, .6], [73, 25, 1.7], [86, 10, 2.9], [92, 30, .3], [18, 34, 2.1], [64, 36, 1.4], [35, 40, 3.2]]
 /** El cielo de la bienvenida: estrellas de noche y, con dia, el amanecer que sale cuando despiertas a Brote. */
 export function Cielo({ dia = false }: { dia?: boolean }) {
@@ -49,8 +52,14 @@ export function Onboarding({ initialName, onComplete }: Props) {
   const [customId] = useState(() => `h-${makeId().slice(0, 8)}`)
   const [age, setAge] = useState(18)
   const [sinEdad, setSinEdad] = useState(false)
+  const [finanzas, setFinanzas] = useState<'si' | 'no' | null>(null)
+  const [proteger, setProteger] = useState<FinanzasInicio['proteger']>('clave')
+  const [claveA, setClaveA] = useState('')
+  const [claveB, setClaveB] = useState('')
+  const [claveFin, setClaveFin] = useState<ClaveFin | undefined>()
+  const [aviso, setAviso] = useState('')
   const edad: Step[] = modules.food ? ['edad'] : []
-  const flow: Step[] = competir ? ['wake', 'modules', ...edad] : ['wake', 'modules', ...edad, 'habits']
+  const flow: Step[] = competir ? ['wake', 'modules', 'finanzas', ...edad] : ['wake', 'modules', 'finanzas', ...edad, 'habits']
   const index = flow.indexOf(step)
   const toggle = (k: keyof Modules) => setModules(m => ({ ...m, [k]: !m[k] }))
   const go = (next: Step) => { haptic(10); setStep(next) }
@@ -71,17 +80,29 @@ export function Onboarding({ initialName, onComplete }: Props) {
     ...CATALOG.filter(h => picked.includes(h.id)).map(h => ({ id: h.id, label: h.label, mark: h.mark })),
     ...(custom.trim() ? [{ id: customId, label: custom.trim().slice(0, 60), mark: custom.trim().charAt(0).toUpperCase() }] : []),
   ]
+  async function seguirFinanzas() {
+    if (!finanzas) { setAviso('Elige Sí o No, por ahora.'); return }
+    if (finanzas === 'si' && proteger === 'clave') {
+      if (claveA.length < MIN_CLAVE) { setAviso(`La contraseña necesita al menos ${MIN_CLAVE} caracteres.`); return }
+      if (claveA !== claveB) { setAviso('Las dos contraseñas no son iguales.'); return }
+      setClaveFin(await crearClave(claveA))
+    }
+    forward()
+  }
   const zonas = [modules.training, modules.focus, modules.reading, modules.food].filter(Boolean).length
-  const checklist = competir ? [
+  const lineaFin = finanzas === 'si' ? proteger === 'clave' ? 'Finanzas con contraseña' : proteger === 'google' ? 'Finanzas: confirma con Google al entrar' : 'Finanzas lista' : ''
+  const checklist = (competir ? [
     'Modo competir: sin racha obligatoria',
     `${zonas} ${zonas === 1 ? 'zona lista' : 'zonas listas'}`,
     modules.training ? 'Tu rutina de la semana cargada' : 'Sin entreno por ahora',
     'Tu perfil para la liga: créalo en Amigos',
+    lineaFin,
   ] : [
-    `${Object.values(modules).filter(Boolean).length} ${Object.values(modules).filter(Boolean).length === 1 ? 'módulo listo' : 'módulos listos'}`,
+    `${Object.values(modules).filter(Boolean).length + (finanzas === 'si' ? 1 : 0)} ${Object.values(modules).filter(Boolean).length + (finanzas === 'si' ? 1 : 0) === 1 ? 'módulo listo' : 'módulos listos'}`,
     `${habits().length} ${habits().length === 1 ? 'objetivo diario' : 'objetivos diarios'}`,
     modules.training ? 'Tu rutina, cuando la armes en Entrenar' : 'Sin entreno por ahora',
-  ]
+    lineaFin,
+  ]).filter(Boolean)
   // "Plantando tu bambú": cada línea se palomea sola y al final entras.
   useEffect(() => {
     if (step !== 'grow') return
@@ -89,7 +110,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
       const t = window.setTimeout(() => {
         if (competir) celebrate({ kind: 'rank', title: `¡A competir${name.trim() ? `, ${name.trim()}` : ''}!`, text: 'Agrega a tus amigos en Amigos y reta a quien quieras.', image: 'img/rango-02-brote.webp' })
         else celebrate({ kind: 'rank', title: `Ya echaste raíz${name.trim() ? `, ${name.trim()}` : ''}.`, text: 'Tu bambú ya está plantado. Lo que repites echa raíces.', image: 'img/rango-02-brote.webp' })
-        onComplete({ name: name.trim(), modules, habits: competir ? [] : habits(), firstVotes: [], competir, age: modules.food && !sinEdad ? age : undefined, sinEdad: modules.food && sinEdad ? true : undefined })
+        onComplete({ name: name.trim(), modules: { ...modules, money: finanzas === 'si' }, habits: competir ? [] : habits(), firstVotes: [], competir, age: modules.food && !sinEdad ? age : undefined, sinEdad: modules.food && sinEdad ? true : undefined, finanzas: finanzas === 'si' ? { proteger, ...(proteger === 'clave' && claveFin ? { clave: claveFin } : {}) } : undefined })
       }, 500)
       return () => window.clearTimeout(t)
     }
@@ -129,6 +150,25 @@ export function Onboarding({ initialName, onComplete }: Props) {
           <span><strong>Solo competir con mis amigos</strong><small>Sin racha ni objetivos diarios. Entrenas, retas y subes en la liga.</small></span><i aria-hidden="true" />
         </button>
       </>}
+      {step === 'finanzas' && <>
+        <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
+        <h1 className="ob-q">¿Quieres llevar tus finanzas?</h1>
+        <p className="ob-copy">Tus cuentas, gastos, ingresos y gastos fijos. Solo tú los ves. Bambú no se conecta a tu banco.</p>
+        <div className="ob-options">
+          <button type="button" className={`ob-option big ${finanzas === 'si' ? 'on' : ''}`} aria-pressed={finanzas === 'si'} onClick={() => { haptic(8); setFinanzas('si'); setAviso('') }}><strong>Sí</strong><small>Al elegir Sí das tu consentimiento para que se guarden tus datos financieros.</small></button>
+          <button type="button" className={`ob-option big ${finanzas === 'no' ? 'on' : ''}`} aria-pressed={finanzas === 'no'} onClick={() => { haptic(8); setFinanzas('no'); setAviso('') }}><strong>No, por ahora</strong><small>La prendes cuando quieras en Ajustes.</small></button>
+        </div>
+        {finanzas === 'si' && <>
+          <h2 className="ob-sub">¿Cómo la proteges?</h2>
+          <div className="ob-options ob-tres">{([['clave', 'Con contraseña', 'Una solo para Finanzas'], ['google', 'Con Google', 'Confirmas con tu cuenta'], ['nada', 'Sin contraseña', 'Entras directo']] as [FinanzasInicio['proteger'], string, string][]).map(([v, l, t]) => <button key={v} type="button" className={`ob-option ${proteger === v ? 'on' : ''}`} aria-pressed={proteger === v} onClick={() => { haptic(6); setProteger(v); setAviso('') }}>{v === 'google' && <LogoGoogle size={22} />}<strong>{l}</strong><small>{t}</small></button>)}</div>
+          {proteger === 'clave' && <div className="ob-claves">
+            <input className="text-input" type="password" autoComplete="new-password" value={claveA} onChange={e => { setClaveA(e.target.value); setAviso('') }} placeholder={`Contraseña (mínimo ${MIN_CLAVE})`} />
+            <input className="text-input" type="password" autoComplete="new-password" value={claveB} onChange={e => { setClaveB(e.target.value); setAviso('') }} placeholder="Repítela" />
+          </div>}
+          {proteger === 'google' && <p className="ob-copy">Al entrar a Finanzas por primera vez te pedimos confirmar con Google.</p>}
+        </>}
+        {aviso && <p className="ob-aviso" role="alert">{aviso}</p>}
+      </>}
       {step === 'edad' && <>
         <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
         <h1 className="ob-q">¿Cuántos años tienes?</h1>
@@ -150,7 +190,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
       </div>}
     </section>
     {step !== 'grow' && <footer className="ob-foot">
-      <button type="button" className="primary-button wide" onClick={() => { if (step === 'edad') setSinEdad(false); forward() }}>{index === flow.length - 1 ? 'Listo' : 'Continuar'} <span>→</span></button>
+      <button type="button" className="primary-button wide" onClick={() => { if (step === 'edad') setSinEdad(false); if (step === 'finanzas') { void seguirFinanzas(); return } forward() }}>{index === flow.length - 1 ? 'Listo' : 'Continuar'} <span>→</span></button>
     </footer>}
   </main>
 }

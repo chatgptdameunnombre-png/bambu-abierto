@@ -1659,3 +1659,11 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-fin-modos small { grid-column: 2; font-size: 14px; font-weight: 700; color: var(--d-faint); line-height: 1.35; }
 .d-fin-ico.google { background: var(--d-white); }
 .d-fin-ico.google .g-b { fill: var(--g-blue); } .d-fin-ico.google .g-g { fill: var(--g-green); } .d-fin-ico.google .g-y { fill: var(--g-yellow); } .d-fin-ico.google .g-r { fill: var(--g-red); }
+.ob-sub { margin: 14px 0 6px; font-size: 20px; font-weight: 900; color: var(--d-ink); }
+.ob-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ob-tres .ob-option { padding: 12px 8px !important; font-size: 15px !important; text-align: center; }
+.ob-tres .ob-option small { font-size: 12px !important; }
+.ob-claves { display: grid; gap: 8px; margin-top: 10px; }
+.ob-aviso { margin: 10px 0 0; color: var(--d-red); font-size: 15px; font-weight: 800; }
+.logo-google .g-b { fill: var(--g-blue); } .logo-google .g-g { fill: var(--g-green); } .logo-google .g-y { fill: var(--g-yellow); } .logo-google .g-r { fill: var(--g-red); }
+.ob-tres .ob-option .logo-google { display: block; margin: 0 auto 4px; }

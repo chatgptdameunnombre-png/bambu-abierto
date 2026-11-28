@@ -448,7 +448,7 @@ export default function App() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!googleListo || !ready || !cloudReady) return
-    if (googleListo === 'activar') { commit(d => { const { finanzasClave: _, ...resto } = d.settings; return { ...d, settings: { ...resto, finanzasGoogle: true } } }); message('Listo: Finanzas se abre con Google.') }
+    if (googleListo === 'activar') { commit(d => { const { finanzasClave: _, finanzasPideGoogle: __, ...resto } = d.settings; return { ...d, settings: { ...resto, finanzasGoogle: true } } }); message('Listo: Finanzas se abre con Google.') }
     abrirFinanzas(); go('Finanzas'); setGoogleListo(null)
   }, [googleListo, ready, cloudReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const goHome = useCallback(() => { window.history.replaceState({}, '', window.location.pathname); go('Hoy') }, [go])
@@ -598,7 +598,7 @@ export default function App() {
   if (cloudConfigured && !cloudReady) return <LoadingScreen text="Sincronizando tu espacio privado." />
   if (mostrarLegal && cloudConfigured && userId && !legalAceptado(data.settings)) return <Consentimiento onAceptar={salud => aceptar(commit, salud)} onSalir={() => void signOut()} />
   if (!data.profile.onboardingComplete) return <Onboarding initialName={data.profile.name} onComplete={r => commit(d => ({ ...d, profile: { name: r.name || 'Tú', onboardingComplete: true },
-    settings: { ...d.settings, modules: r.modules, habits: r.habits, ...(r.age ? { age: r.age } : {}), sinEdad: r.sinEdad, train: r.competir ? { ...(d.settings.train ?? semanaVacia()), lock: false } : d.settings.train ?? semanaVacia(), walkDaily: true, cardioSetup: true, modo: r.competir ? 'competir' : undefined },
+    settings: { ...d.settings, modules: r.modules, habits: r.habits, ...(r.age ? { age: r.age } : {}), sinEdad: r.sinEdad, ...(r.finanzas ? { finanzasAviso: true, ...(r.finanzas.clave ? { finanzasClave: r.finanzas.clave } : {}), ...(r.finanzas.proteger === 'google' ? { finanzasPideGoogle: true } : {}) } : {}), train: r.competir ? { ...(d.settings.train ?? semanaVacia()), lock: false } : d.settings.train ?? semanaVacia(), walkDaily: true, cardioSetup: true, modo: r.competir ? 'competir' : undefined },
     habits: r.firstVotes.length ? { ...d.habits, [dateKey()]: [...new Set([...(d.habits[dateKey()] ?? []), ...r.firstVotes])] } : d.habits }))} />
   if (candado) return <Suspense fallback={<Cargando />}><CandadoPage data={data} commit={commit} app={candado} onSalir={to => { try { sessionStorage.removeItem(CANDADO_KEY) } catch { void 0 } setCandado(null); if (to) go(to) }} /></Suspense>
 

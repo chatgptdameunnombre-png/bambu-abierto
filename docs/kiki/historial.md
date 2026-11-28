@@ -54,6 +54,7 @@ Commits del sitio donde se publicó cada cambio.
 | `3a48fdf` (27-nov, noche) | Semana nueva revisada por Kiki en su hoja antes de publicar: lunes y jueves con lagartijas normales, declinadas e inclinadas (sin lentas); "Despegar pies en handstand" (antes toe pulls); leg raises también el martes y martes alternado pierna/abs; front lever tuck 10 s al inicio de espalda; domingo de descanso activo (colgarse, estiramientos, correr o bici). |
 | `03ef760` (27-nov, noche) | Martes y viernes: el puente de glúteo a una pierna pasa a puente de glúteo sostenido 30 s y se agrega superman 20 s (espalda baja). Abdomen sin cambios. Revisado por Kiki en su hoja antes de publicar. |
 | `34b0dd3` (27-nov, noche) | Habilidades, revisado por Kiki en su hoja: lunes y jueves empiezan con ranita (5 series), tuck planche (5) y pike push ups (4), alternados; práctica de handstand 5 min el resto de los días (también domingo); ranita 3 series el sábado (nunca dos días seguidos); negativas de handstand a ranita lunes y jueves; compresión sentado y estiramiento pancake y pike martes y viernes. Los ejercicios "antes del circuito" ahora se alternan por serie. |
+| `ba22258` (28-nov) | Arreglo: los cambios de rutina del 26 y 27-nov no le llegaban a la cuenta de Kiki porque la app no la reconocía. Ya la reconoce y al abrir aplica todo en orden; su semana quedó igual a la que aprobó en su hoja. |
 
 ## Decisiones de Kiki
 

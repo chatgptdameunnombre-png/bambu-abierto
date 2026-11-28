@@ -2886,3 +2886,43 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.equal(R.planche2711(d).settings.train.week[0].items.filter(x => x.name === 'Negativas de handstand a ranita').length, 1)
   ok('habilidades más rápido: handstand diario, ranita y tuck planche en 5 series al inicio; camino al press: negativas de handstand a ranita, compresión sentado y estiramiento pancake y pike')
 }
+{
+  const { guiaDe } = moduleOf('guias')
+  const R = moduleOf('rutina')
+  const habilidad = /handstand|ranita|planche|pike|lever|muscle up|^l[ -]?sit|compresi|pancake/i
+  const nombres = [...new Set([...R.seedWeek().week.flatMap(rt => rt ? rt.items.map(i => i.name) : []), ...R.CATALOG.map(c => c.name ?? c[0])].filter(n => typeof n === 'string' && habilidad.test(n)))]
+  const sin = nombres.filter(n => !guiaDe(n) && !/^negativas de press/i.test(n))
+  assert.deepEqual(sin, [], 'habilidades sin guía')
+  for (const n of nombres) for (const t of guiaDe(n) ?? []) { assert.ok(t.length > 10 && t.length < 130, n); assert.ok(!/[​-‍﻿]/.test(t)) }
+  assert.equal(guiaDe('Práctica de handstand').length, 4)
+  assert.equal(guiaDe('Tuck planche en paralelas'), guiaDe('Tuck planche'))
+  assert.equal(guiaDe('Sentadillas'), null)
+  assert.equal(guiaDe('Lagartijas'), null)
+  assert.equal(guiaDe('Wall sit'), null)
+  assert.notEqual(guiaDe('Front lever'), guiaDe('Front lever tuck'))
+  assert.notEqual(guiaDe('Planche'), guiaDe('Planche lean'))
+  const src = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
+  assert.ok(src.includes('¿Cómo se hace?') && src.includes('d-guia'))
+  ok('guía de cómo se hace cada habilidad (handstand, ranita, planche, pike, front lever, muscle up, L sit, compresión y estiramiento) desde la rutina')
+}
+{
+  const { intervaloDe, faseDe, textoIntervalo } = moduleOf('intervalos')
+  const iv = intervaloDe({ name: 'Práctica de handstand', kind: 'seconds', target: 300 })
+  assert.deepEqual(iv, { arriba: 30, descanso: 30, intentos: 5, total: 270 })
+  assert.equal(textoIntervalo(iv), '5 intentos de 30 s · 30 s de descanso')
+  assert.deepEqual(faseDe(iv, 0), { fase: 'arriba', intento: 1, quedan: 30, dura: 30 })
+  assert.deepEqual(faseDe(iv, 29.5).fase, 'arriba')
+  assert.deepEqual(faseDe(iv, 30), { fase: 'descanso', intento: 1, quedan: 30, dura: 30 })
+  assert.deepEqual(faseDe(iv, 75), { fase: 'arriba', intento: 2, quedan: 15, dura: 30 })
+  assert.deepEqual(faseDe(iv, 250), { fase: 'arriba', intento: 5, quedan: 20, dura: 30 })
+  assert.deepEqual(faseDe(iv, 270), { fase: 'arriba', intento: 5, quedan: 0, dura: 30 })
+  assert.deepEqual(faseDe(iv, 999).intento, 5)
+  const fases = []; for (let s = 0; s < iv.total; s++) { const f = faseDe(iv, s); const k = f.intento + f.fase; if (fases.at(-1) !== k) fases.push(k) }
+  assert.equal(fases.join(','), '1arriba,1descanso,2arriba,2descanso,3arriba,3descanso,4arriba,4descanso,5arriba')
+  assert.equal(intervaloDe({ name: 'Plancha', kind: 'seconds', target: 300 }), null)
+  assert.equal(intervaloDe({ name: 'Práctica de handstand', kind: 'seconds', target: 60 }), null)
+  assert.equal(intervaloDe({ name: 'Práctica de handstand', kind: 'seconds', target: 600 }).intentos, 10)
+  const src = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
+  assert.ok(src.includes('intervaloDe(item)') && src.includes("'descansa'") && src.includes('(iv ? iv.total : item.target)'))
+  ok('práctica de handstand por intentos: 30 s arriba y 30 s de descanso, 5 veces, con un solo Empezar y aviso en cada cambio')
+}

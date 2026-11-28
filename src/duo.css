@@ -193,6 +193,9 @@ select.d-input { appearance: none; cursor: pointer; }
 .d-run-title { margin: 0; font-size: clamp(30px, 8vw, 40px); line-height: 1.1; font-weight: 900; color: var(--d-ink); }
 .d-run-target { margin: 0; font-size: 19px; font-weight: 800; color: var(--d-dim); }
 .d-run-next { margin: 0; font-size: 18px; font-weight: 700; color: var(--d-dim); }
+.d-guia { margin: 0; padding: 0; list-style: none; counter-reset: guia; display: grid; gap: 14px; }
+.d-guia li { counter-increment: guia; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--d-ink); }
+.d-guia li::before { content: counter(guia); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--d-green-light); color: var(--d-green-ink); font-size: 16px; font-weight: 900; }
 .d-dial { position: relative; width: min(66vw, 270px); aspect-ratio: 1; display: grid; place-items: center; align-content: center; gap: 0; border: 0; border-radius: 50%; padding: 0; color: var(--d-white); font: inherit; transition: transform 80ms ease, box-shadow 80ms ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; }
 .d-dial.green { background: var(--d-green); box-shadow: 0 10px 0 var(--d-green-lip); }
 .d-dial.blue { background: var(--d-blue); box-shadow: 0 10px 0 var(--d-blue-lip); }

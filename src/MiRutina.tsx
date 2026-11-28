@@ -15,6 +15,9 @@ import { RedesPage } from './Candado'
 import { DuelosPage, useDuelosToca } from './Duelos'
 import { BotonCamara, CamaraValor } from './Candado'
 import { conCamara } from './lib/minutos'
+import { guiaDe } from './lib/guias'
+import { faseDe, intervaloDe, textoIntervalo } from './lib/intervalos'
+import { Sheet } from './Sheet'
 import { DeporteSheet } from './DeporteSheet'
 import { ajusteDe, decision, deportesOn, INTENSIDADES, lista, nombreDeporte } from './lib/deportes'
 
@@ -64,6 +67,7 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
   const [earned, setEarned] = useState(0)
   const [cam, setCam] = useState(false)
   const [hecho, setHecho] = useState<{ nombre: string; valor: string; xp: number } | null>(null)
+  const [guia, setGuia] = useState<string | null>(null)
   const steps = useMemo(() => stepsOf(rt), [rt])
   const pending = steps.filter(st => doneCount(data, today, st.item) < st.slot)
   const step: Step | null = (focus && pending.find(st => st.item.id === focus)) || nextStep(data, today, rt)
@@ -71,14 +75,30 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
   const running = timer.startedAt !== null
   const now = useNow(running || restUntil !== null || prepUntil !== null, 200)
   const elapsed = timer.before + (timer.startedAt ? (now - timer.startedAt) / 1000 : 0)
-  const left = item ? Math.max(0, item.target - elapsed) : 0
+  const iv = item ? intervaloDe(item) : null
+  const fase = iv ? faseDe(iv, elapsed) : null
+  const left = item ? Math.max(0, (iv ? iv.total : item.target) - elapsed) : 0
   const restLeft = restUntil ? Math.max(0, Math.ceil((restUntil - now) / 1000)) : 0
   const prepLeft = prepUntil ? Math.max(0, Math.ceil((prepUntil - now) / 1000)) : 0
   const beeped = useRef(0)
   const prog = routineProgress(data, today, rt)
   const fired = useRef(false)
+  const faseVista = useRef('')
+  const faseAviso = useRef('')
+  const faseKey = fase && running ? `${fase.intento}-${fase.fase}` : ''
+  const faseSeg = fase && running ? Math.ceil(fase.quedan) : 0
 
-  useEffect(() => { setCount(0); setAdjust(false); setTimer({ startedAt: null, before: 0 }); setPrepUntil(null); fired.current = false }, [item?.id, step?.slot])
+  useEffect(() => { setCount(0); setAdjust(false); setTimer({ startedAt: null, before: 0 }); setPrepUntil(null); fired.current = false; faseVista.current = ''; faseAviso.current = '' }, [item?.id, step?.slot])
+  useEffect(() => {
+    if (!faseKey) return
+    if (faseVista.current && faseVista.current !== faseKey) chime()
+    faseVista.current = faseKey
+  }, [faseKey])
+  useEffect(() => {
+    if (!faseKey || faseSeg < 1 || faseSeg > 3 || left <= faseSeg) return
+    const k = `${faseKey}-${faseSeg}`
+    if (faseAviso.current !== k) { faseAviso.current = k; haptic(40) }
+  }, [faseKey, faseSeg]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!prepUntil) return
     if (prepLeft <= 0) { setPrepUntil(null); setTimer({ startedAt: Date.now(), before: 0 }); chime(); return }
@@ -154,7 +174,8 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
       <p className="d-eyebrow">{roundText}</p>
       <h2 className="d-run-title">{item.name}</h2>
       {sideText && <span className={`d-side ${step.side === 1 ? 'l' : 'r'}`}>{sideText}</span>}
-      <p className="d-run-target">{label(item)}{setsNeeded(rt, item) > 1 ? ` · ${doneCount(data, today, item)} de ${setsNeeded(rt, item)} hechas` : ''}</p>
+      <p className="d-run-target">{iv && fase ? elapsed > 0 ? `Intento ${fase.intento} de ${iv.intentos}` : textoIntervalo(iv) : label(item)}{setsNeeded(rt, item) > 1 ? ` · ${doneCount(data, today, item)} de ${setsNeeded(rt, item)} hechas` : ''}</p>
+      {guiaDe(item.name) && !running && <button type="button" className="d-link" onClick={() => setGuia(item.name)}>¿Cómo se hace?</button>}
       {item.kind === 'reps' && item.target > 0 && !adjust && <>
         <button type="button" className="d-dial green tap" disabled={!!feedback} onClick={() => save(item.target)} aria-label={`Hice las ${item.target}`}>
           <Ring total={1} left={1} />
@@ -174,12 +195,16 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
         <Ring total={PREP} left={prepLeft} />
         <strong>{prepLeft}</strong><small>acomódate</small>
       </button>}
-      {item.kind === 'seconds' && prepUntil === null && <button type="button" className={`d-dial blue tap ${running ? 'live' : ''}`} disabled={!!feedback} onClick={hold} aria-label={running ? 'Pausar' : 'Empezar'}>
+      {item.kind === 'seconds' && prepUntil === null && fase && <button type="button" className={`d-dial ${fase.fase === 'arriba' ? 'blue' : 'gold-solid'} tap ${running ? 'live' : ''}`} disabled={!!feedback} onClick={hold} aria-label={running ? 'Pausar' : 'Empezar'}>
+        <Ring total={fase.dura} left={fase.quedan} />
+        <strong>{Math.ceil(fase.quedan)}</strong><small>{!running && elapsed > 0 ? 'en pausa' : fase.fase === 'arriba' ? 'arriba' : 'descansa'}</small>
+      </button>}
+      {item.kind === 'seconds' && prepUntil === null && !fase && <button type="button" className={`d-dial blue tap ${running ? 'live' : ''}`} disabled={!!feedback} onClick={hold} aria-label={running ? 'Pausar' : 'Empezar'}>
         <Ring total={item.target} left={left} />
         <strong>{Math.ceil(left)}</strong><small>{running || elapsed === 0 ? 'segundos' : 'en pausa'}</small>
       </button>}
       {item.kind === 'free' && <div className="d-dial gold"><DuoIcon name="estrella" size={96} /></div>}
-      {item.kind !== 'free' && !feedback && !running && prepUntil === null && <BotonCamara ej={item.name} kind={item.kind} onClick={() => setCam(true)} />}
+      {item.kind !== 'free' && !iv && !feedback && !running && prepUntil === null && <BotonCamara ej={item.name} kind={item.kind} onClick={() => setCam(true)} />}
       {cam && <CamaraValor ej={item.name} kind={item.kind} sinMinutos meta={item.target > 0 ? item.target : undefined} paraEnMeta onCerrar={() => setCam(false)} onValor={v => { setCam(false); save(v, true) }} />}
     </div>
     if (!feedback) footer = item.kind === 'reps'
@@ -211,6 +236,10 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
       <button type="button" className="d-btn green wide" onClick={next}>{feedback.side === 1 ? 'Continuar: lado derecho' : 'Continuar'}</button>
     </footer> : <footer className="d-run-foot">{footer}</footer>}
     {hecho && <Completado {...hecho} onFin={() => setHecho(null)} />}
+    {guia && <Sheet title={guia} onClose={() => setGuia(null)}>
+      <ol className="d-guia">{(guiaDe(guia) ?? []).map((t, i) => <li key={i}>{t}</li>)}</ol>
+      <button type="button" className="d-btn green wide" onClick={() => setGuia(null)}>Entendido</button>
+    </Sheet>}
   </div>
 }
 

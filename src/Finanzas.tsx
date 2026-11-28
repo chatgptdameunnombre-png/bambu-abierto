@@ -57,7 +57,8 @@ const LogoGoogle = () => <svg viewBox="0 0 48 48" width="24" height="24" aria-hi
 
 export function FinanzasPage(props: Props) {
   const clave = props.data.settings.finanzasClave
-  const [abierta, setAbierta] = useState(() => !clave || finanzasAbierta())
+  const protegida = !!(clave || props.data.settings.finanzasGoogle)
+  const [abierta, setAbierta] = useState(() => !protegida || finanzasAbierta())
   useEffect(() => {
     let oculta = 0
     const ver = () => {
@@ -68,13 +69,13 @@ export function FinanzasPage(props: Props) {
     document.addEventListener('visibilitychange', ver)
     return () => { document.removeEventListener('visibilitychange', ver); cerrarFinanzas() }
   }, [])
-  if (clave && !abierta) return <Candado clave={clave} onAbrir={() => { abrirFinanzas(); setAbierta(true) }} />
+  if (protegida && !abierta) return <Candado clave={clave} onAbrir={() => { abrirFinanzas(); setAbierta(true) }} />
   return <FinanzasContenido {...props} />
 }
 
-function Candado({ clave, onAbrir }: { clave: NonNullable<AppData['settings']['finanzasClave']>; onAbrir: () => void }) {
+function Candado({ clave, onAbrir }: { clave?: AppData['settings']['finanzasClave']; onAbrir: () => void }) {
   const [texto, setTexto] = useState('')
-  const [modo, setModo] = useState<'clave' | 'cuenta'>('clave')
+  const [modo, setModo] = useState<'clave' | 'cuenta' | 'google'>(clave ? 'clave' : 'google')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [, setTic] = useState(0)
@@ -83,7 +84,7 @@ function Candado({ clave, onAbrir }: { clave: NonNullable<AppData['settings']['f
   async function probar() {
     if (!texto || ocupado || esperaRestante()) return
     setOcupado(true); setError('')
-    const ok = modo === 'clave' ? await revisarClave(texto, clave) : await confirmarContrasena(texto)
+    const ok = modo === 'clave' && clave ? await revisarClave(texto, clave) : await confirmarContrasena(texto)
     setOcupado(false)
     if (ok) { haptic([10, 20, 10]); onAbrir(); return }
     haptic([40, 60, 40]); anotarFallo(); setTexto('')
@@ -91,18 +92,21 @@ function Candado({ clave, onAbrir }: { clave: NonNullable<AppData['settings']['f
   }
   return <section className="d-page d-fin">
     <div className="d-hero green">
-      <div className="d-hero-text"><p>Finanzas</p><h1>Protegida</h1><span>{modo === 'clave' ? 'Escribe tu contraseña para entrar' : 'Escribe la contraseña de tu cuenta Bambú'}</span></div>
+      <div className="d-hero-text"><p>Finanzas</p><h1>Protegida</h1><span>{modo === 'clave' ? 'Escribe tu contraseña para entrar' : modo === 'google' ? 'Ábrela con tu cuenta de Google' : 'Escribe la contraseña de tu cuenta Bambú'}</span></div>
       <DuoIcon name="candado" size={64} />
     </div>
-    <form className="d-card d-fin-candado" onSubmit={e => { e.preventDefault(); void probar() }}>
+    {modo === 'google' ? <div className="d-card d-fin-candado">
+      <button type="button" className="d-google" onClick={() => googleFinanzas.ir()}><LogoGoogle />Abrir con Google</button>
+      <button type="button" className="d-link" onClick={() => { setModo('cuenta'); setTexto(''); setError('') }}>Usar la contraseña de mi cuenta</button>
+    </div> : <form className="d-card d-fin-candado" onSubmit={e => { e.preventDefault(); void probar() }}>
       <label className="d-field"><span>{modo === 'clave' ? 'Contraseña de Finanzas' : 'Contraseña de tu cuenta'}</span>
         <input className="d-input" type="password" autoFocus autoComplete={modo === 'clave' ? 'off' : 'current-password'} enterKeyHint="go" value={texto} onChange={e => { setTexto(e.target.value); setError('') }} /></label>
       {espera > 0 ? <p className="d-hint left red">Muchos intentos. Espera {Math.ceil(espera / 1000)} s.</p> : error && <p className="d-hint left red">{error}</p>}
       <button type="submit" className="d-btn green wide" disabled={!texto || ocupado || espera > 0}>{ocupado ? 'Revisando…' : 'Abrir'}</button>
       <div className="d-auth-or"><span>o</span></div>
       <button type="button" className="d-google" onClick={() => googleFinanzas.ir()}><LogoGoogle />Abrir con Google</button>
-      <button type="button" className="d-link" onClick={() => { setModo(m => m === 'clave' ? 'cuenta' : 'clave'); setTexto(''); setError('') }}>{modo === 'clave' ? '¿La olvidaste? Usa la contraseña de tu cuenta' : 'Usar la contraseña de Finanzas'}</button>
-    </form>
+      <button type="button" className="d-link" onClick={() => { setModo(m => m === 'clave' ? 'cuenta' : clave ? 'clave' : 'google'); setTexto(''); setError('') }}>{modo === 'clave' ? '¿La olvidaste? Usa la contraseña de tu cuenta' : clave ? 'Usar la contraseña de Finanzas' : 'Volver'}</button>
+    </form>}
   </section>
 }
 
@@ -110,7 +114,8 @@ function FinanzasContenido({ data, commit, onMessage }: Props) {
   const hoy = dateKey()
   const [mes, setMes] = useState(mesDe(hoy))
   const [abierto, setAbierto] = useState<Abierto | null>(null)
-  const [claveAbierta, setClaveAbierta] = useState(false)
+  const [claveAbierta, setClaveAbierta] = useState<'elegir' | 'clave' | null>(null)
+  const protegida = !!(data.settings.finanzasClave || data.settings.finanzasGoogle)
   const cuentas = activas(data)
   const nombreDe = useMemo(() => new Map(data.cuentas.map(c => [c.id, c.nombre])), [data.cuentas])
   const t = totales(data)
@@ -235,11 +240,14 @@ function FinanzasContenido({ data, commit, onMessage }: Props) {
     </>}
 
     {data.settings.finanzasAviso && <div className="d-card d-fin-proteger">
-      <label className="d-fin-switch"><input type="checkbox" checked={!!data.settings.finanzasClave} onChange={e => { haptic(6); if (e.target.checked) setClaveAbierta(true); else if (window.confirm('¿Quitar la contraseña de Finanzas? Cualquiera con tu teléfono podrá ver esta sección.')) { commit(d => { const { finanzasClave: _, ...resto } = d.settings; return { ...d, settings: resto } }); onMessage('Finanzas ya no pide contraseña.') } }} />
-        <span><b>Pedir contraseña para entrar</b><small>{data.settings.finanzasClave ? 'Activada. Se cierra al salir de Finanzas.' : 'Protección extra para esta sección.'}</small></span></label>
-      {data.settings.finanzasClave && <button type="button" className="d-link" onClick={() => setClaveAbierta(true)}>Cambiar contraseña</button>}
+      <label className="d-fin-switch"><input type="checkbox" checked={protegida} onChange={e => { haptic(6); if (e.target.checked) setClaveAbierta('elegir'); else if (window.confirm('¿Quitar la protección de Finanzas? Cualquiera con tu teléfono podrá ver esta sección.')) { commit(d => { const { finanzasClave: _, finanzasGoogle: __, ...resto } = d.settings; return { ...d, settings: resto } }); onMessage('Finanzas ya no está protegida.') } }} />
+        <span><b>Proteger Finanzas</b><small>{data.settings.finanzasClave ? 'Se abre con tu contraseña. Se cierra al salir.' : data.settings.finanzasGoogle ? 'Se abre con Google. Se cierra al salir.' : 'Pide contraseña o Google para entrar.'}</small></span></label>
+      {protegida && <div className="d-fin-links">
+        {data.settings.finanzasClave && <button type="button" className="d-link" onClick={() => setClaveAbierta('clave')}>Cambiar contraseña</button>}
+        <button type="button" className="d-link" onClick={() => setClaveAbierta('elegir')}>Cambiar cómo se abre</button>
+      </div>}
     </div>}
-    {claveAbierta && <ClaveSheet cambiar={!!data.settings.finanzasClave} onClose={() => setClaveAbierta(false)} onGuardar={async nueva => { const c = await crearClave(nueva); commit(d => ({ ...d, settings: { ...d.settings, finanzasClave: c } })); abrirFinanzas(); setClaveAbierta(false); onMessage('Listo: Finanzas pide contraseña al entrar.') }} />}
+    {claveAbierta && <ClaveSheet paso={claveAbierta} cambiar={!!data.settings.finanzasClave} onClose={() => setClaveAbierta(null)} onGoogle={() => googleFinanzas.ir('activar')} onGuardar={async nueva => { const c = await crearClave(nueva); commit(d => { const { finanzasGoogle: _, ...resto } = d.settings; return { ...d, settings: { ...resto, finanzasClave: c } } }); abrirFinanzas(); setClaveAbierta(null); onMessage('Listo: Finanzas pide contraseña al entrar.') }} />}
     {abierto?.que === 'mov' && <MovSheet data={data} hoy={hoy} tipo={abierto.tipo} mov={abierto.mov} onClose={cerrar}
       onGuardar={m => { commit(d => guardarMov(d, m, abierto.mov?.id)); if (abierto.mov?.porConfirmar) { cerrar(); return } onMessage(abierto.mov ? 'Movimiento corregido.' : m.tipo === 'gasto' ? `Gasto anotado: ${pesos(m.monto)}.` : m.tipo === 'ingreso' ? `Ingreso anotado: ${pesos(m.monto)}.` : `Movido: ${pesos(m.monto)}.`); cerrar() }}
       onBorrar={abierto.mov ? () => { const m = abierto.mov!; commit(d => borrarMov(d, m.id)); onMessage(m.fijo ? 'Borrado. Ese gasto fijo no se vuelve a anotar este mes.' : 'Movimiento borrado.', m.fijo ? undefined : () => commit(d => d.movimientos.some(x => x.id === m.id) ? d : { ...d, movimientos: [...d.movimientos, m] })); cerrar() } : undefined} />}
@@ -252,11 +260,19 @@ function FinanzasContenido({ data, commit, onMessage }: Props) {
   </section>
 }
 
-function ClaveSheet({ cambiar, onClose, onGuardar }: { cambiar: boolean; onClose: () => void; onGuardar: (c: string) => Promise<void> }) {
+function ClaveSheet({ paso: paso0, cambiar, onClose, onGuardar, onGoogle }: { paso: 'elegir' | 'clave'; cambiar: boolean; onClose: () => void; onGuardar: (c: string) => Promise<void>; onGoogle: () => void }) {
+  const [paso, setPaso] = useState(paso0)
   const [a, setA] = useState('')
   const [b, setB] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const falta = a.length < MIN_CLAVE ? `Mínimo ${MIN_CLAVE} caracteres` : a !== b ? 'Repítela igual' : ''
+  if (paso === 'elegir') return <Sheet title="¿Cómo quieres abrir Finanzas?" onClose={onClose}>
+    <p className="d-hint left d-fin-nota">Se pide cada vez que entres. Se cierra al salir de Finanzas o si dejas la app más de un minuto.</p>
+    <div className="d-fin-modos">
+      <button type="button" className="d-card" onClick={() => { haptic(6); setPaso('clave') }}><span className="d-fin-ico ahorro"><DuoIcon name="candado" size={28} /></span><b>Con contraseña</b><small>Una contraseña solo para Finanzas. Si la olvidas, abres con Google o con la de tu cuenta.</small></button>
+      <button type="button" className="d-card" onClick={() => { haptic(6); onGoogle() }}><span className="d-fin-ico google"><LogoGoogle /></span><b>Con Google</b><small>Sin contraseña nueva: confirmas con tu cuenta de Google. Te mandamos a Google una vez para activarlo.</small></button>
+    </div>
+  </Sheet>
   return <Sheet title={cambiar ? 'Cambiar contraseña' : 'Contraseña de Finanzas'} onClose={onClose}>
     <p className="d-hint left d-fin-nota">Se pide cada vez que entres a Finanzas. Si la olvidas, puedes abrir con Google o con la contraseña de tu cuenta.</p>
     <label className="d-field"><span>Contraseña nueva</span><input className="d-input" type="password" autoComplete="new-password" autoFocus value={a} onChange={e => setA(e.target.value)} /></label>

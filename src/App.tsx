@@ -441,10 +441,16 @@ export default function App() {
   }, [data, ready])
 
   const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; setSection(next); setLost(false); window.scrollTo({ top: 0 }) }, [])
+  const [googleListo, setGoogleListo] = useState<'abrir' | 'activar' | null>(null)
   useEffect(() => {
     if (!googleFinanzas.pendiente()) return
-    googleFinanzas.volver().then(ok => { if (ok) { abrirFinanzas(); go('Finanzas') } else message('Google no confirmó que eres tú. Intenta otra vez.') }).catch(() => message('No se pudo confirmar con Google. Revisa tu conexión.'))
+    googleFinanzas.volver().then(r => { if (r) setGoogleListo(r); else message('Google no confirmó que eres tú. Intenta otra vez.') }).catch(() => message('No se pudo confirmar con Google. Revisa tu conexión.'))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!googleListo || !ready || !cloudReady) return
+    if (googleListo === 'activar') { commit(d => { const { finanzasClave: _, ...resto } = d.settings; return { ...d, settings: { ...resto, finanzasGoogle: true } } }); message('Listo: Finanzas se abre con Google.') }
+    abrirFinanzas(); go('Finanzas'); setGoogleListo(null)
+  }, [googleListo, ready, cloudReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const goHome = useCallback(() => { window.history.replaceState({}, '', window.location.pathname); go('Hoy') }, [go])
   const reportar = useCallback(async (error: Error, donde: string): Promise<Envio> => {
     try {

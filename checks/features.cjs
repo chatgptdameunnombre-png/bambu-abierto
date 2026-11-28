@@ -2155,7 +2155,7 @@ async function nubeChecks() {
     assert.equal(await fb.confirmarContrasena(''), false)
     assert.equal(fb.cuenta.guardada().idToken, antesTok, 'confirmar no cambia la sesión')
     const viejo = { location: global.location, history: global.history, fetch: global.fetch }
-    const prueba = async (hash, info, guardado = 'abc123') => {
+    const prueba = async (hash, info, guardado = 'abc123:abrir') => {
       store.set('bambu.google.finanzas', guardado)
       global.location = { hash, pathname: '/bambu/', search: '', origin: 'https://tuagentedeia.com' }
       global.history = { replaceState: () => { global.location.hash = '' } }
@@ -2163,13 +2163,15 @@ async function nubeChecks() {
       try { return [fb.googleFinanzas.pendiente(), await fb.googleFinanzas.volver(), store.has('bambu.google.finanzas'), global.location.hash] } finally { Object.assign(global, viejo) }
     }
     const bien = { aud: '705086353492-86q95kr5csg6ejmq17rbppt5l8gjsho2.apps.googleusercontent.com', email: 'A@prueba.mx', email_verified: 'true', nonce: 'abc123', exp: String(Math.floor(Date.now() / 1000) + 600) }
-    assert.deepEqual(await prueba('#id_token=x&state=abc123', bien), [true, true, false, ''], 'mismo correo confirmado por Google abre')
-    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, email: 'otro@gmail.com' }))[1], false, 'otra cuenta de Google no abre')
-    assert.equal((await prueba('#id_token=x&state=zzz', bien))[1], false, 'estado distinto no abre')
-    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, aud: 'otra-app' }))[1], false, 'token de otra app no abre')
-    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, nonce: 'otro' }))[1], false)
-    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, exp: '1' }))[1], false, 'vencido no abre')
-    assert.equal((await prueba('#error=access_denied&state=abc123', bien))[1], false, 'cancelar no abre')
+    assert.deepEqual(await prueba('#id_token=x&state=abc123', bien), [true, 'abrir', false, ''], 'mismo correo confirmado por Google abre')
+    assert.equal((await prueba('#id_token=x&state=abc123', bien, 'abc123:activar'))[1], 'activar', 'activar con Google regresa para activarlo')
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, email: 'otro@gmail.com' }, 'abc123:activar'))[1], null, 'otra cuenta de Google no activa')
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, email: 'otro@gmail.com' }))[1], null, 'otra cuenta de Google no abre')
+    assert.equal((await prueba('#id_token=x&state=zzz', bien))[1], null, 'estado distinto no abre')
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, aud: 'otra-app' }))[1], null, 'token de otra app no abre')
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, nonce: 'otro' }))[1], null)
+    assert.equal((await prueba('#id_token=x&state=abc123', { ...bien, exp: '1' }))[1], null, 'vencido no abre')
+    assert.equal((await prueba('#error=access_denied&state=abc123', bien))[1], null, 'cancelar no abre')
     assert.equal(fb.cuenta.guardada().idToken, antesTok, 'Google no cambia la sesión')
   }
   await fb.publicarPerfil({ ...mine, uid: ana.uid, apodo: 'Ana' })
@@ -3252,15 +3254,20 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
       K.abrirFinanzas(); assert.equal(K.esperaRestante(t0 + 50002), 0, 'abrir borra los fallos')
     } finally { global.sessionStorage = antes }
     const fin = fs.readFileSync(path.join(__dirname, '../src/Finanzas.tsx'), 'utf8')
-    assert.ok(fin.includes('if (clave && !abierta) return <Candado') && fin.includes("cerrarFinanzas() }") && fin.includes('FUERA_MS'))
-    assert.ok(fin.indexOf('if (clave && !abierta)') < fin.indexOf('function FinanzasContenido'), 'nada de dinero se pinta antes del candado')
+    assert.ok(fin.includes('if (protegida && !abierta) return <Candado') && fin.includes("cerrarFinanzas() }") && fin.includes('FUERA_MS'))
+    assert.ok(fin.indexOf('if (protegida && !abierta)') < fin.indexOf('function FinanzasContenido'), 'nada de dinero se pinta antes del candado')
+    assert.ok(fin.includes("googleFinanzas.ir('activar')") && fin.includes("'Con contraseña'") === false && fin.includes('<b>Con contraseña</b>') && fin.includes('<b>Con Google</b>'))
     const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
     assert.ok(app.includes('googleFinanzas.volver()') && app.includes("go('Finanzas')") && app.includes('chin2811(d)'))
+    assert.ok(/if \(!googleListo \|\| !ready \|\| !cloudReady\) return/.test(app), 'activar con Google espera los datos de la nube antes de guardar')
+    const ambos = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, finanzasClave: await K.crearClave('otra clave'), finanzasGoogle: true } }).settings
+    assert.deepEqual([!!ambos.finanzasClave, ambos.finanzasGoogle], [true, undefined], 'contraseña o Google, no los dos')
+    assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, finanzasGoogle: true } }).settings.finanzasGoogle, true)
     const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.seedWeek() } })
     const viejo = normalizeData({ ...base, settings: { ...base.settings, train: { ...base.settings.train, week: base.settings.train.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === 'Chin ups' ? { ...i, target: 7 } : i) } : rt) } } })
     const m = normalizeData(R.chin2811(viejo))
     for (const i of [2, 5]) { const x = m.settings.train.week[i].items.find(it => it.name === 'Chin ups'); assert.deepEqual([x.target, x.rounds], [5, 3]) }
     assert.equal(R.seedWeek().week[2].items.find(i => i.name === 'Chin ups').target, 5)
-    ok('Finanzas con contraseña: huella con sal (nunca el texto), 5 intentos y espera de 30 s, se cierra al salir; chin ups a 5')
+    ok('Finanzas protegida con contraseña o con Google: huella con sal (nunca el texto), Google se confirma antes de activarlo, 5 intentos y espera de 30 s, se cierra al salir; chin ups a 5')
   })().catch(e => { console.error(e); process.exit(1) })
 }

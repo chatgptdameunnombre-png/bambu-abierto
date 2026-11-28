@@ -127,6 +127,7 @@ export type Settings = {
   rondas2811?: boolean
   finanzasAviso?: boolean
   finanzasClave?: ClaveFin
+  finanzasGoogle?: boolean
   chin2811?: boolean
   hoyNo?: { day: string; names: string[] }
 }
@@ -558,6 +559,7 @@ export function cleanSettings(value: unknown): Settings {
     rondas2811: v.rondas2811 === true ? true : undefined,
     finanzasAviso: v.finanzasAviso === true ? true : undefined,
     finanzasClave: cleanClave(v.finanzasClave),
+    finanzasGoogle: v.finanzasGoogle === true && !cleanClave(v.finanzasClave) ? true : undefined,
     chin2811: v.chin2811 === true ? true : undefined,
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     tablas: cleanTablas(v.tablas),

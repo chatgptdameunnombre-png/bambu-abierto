@@ -1651,3 +1651,11 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-fin-candado .d-link { justify-self: center; }
 .d-fin-proteger { gap: 6px; }
 .d-fin-proteger .d-link { justify-self: start; padding-left: 0; }
+.d-fin-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.d-fin-modos { display: grid; gap: 10px; }
+.d-fin-modos .d-card { display: grid; grid-template-columns: 46px 1fr; column-gap: 12px; row-gap: 2px; align-items: center; padding: 14px; }
+.d-fin-modos .d-card .d-fin-ico { grid-row: span 2; }
+.d-fin-modos b { font-size: 18px; font-weight: 900; color: var(--d-ink); }
+.d-fin-modos small { grid-column: 2; font-size: 14px; font-weight: 700; color: var(--d-faint); line-height: 1.35; }
+.d-fin-ico.google { background: var(--d-white); }
+.d-fin-ico.google .g-b { fill: var(--g-blue); } .d-fin-ico.google .g-g { fill: var(--g-green); } .d-fin-ico.google .g-y { fill: var(--g-yellow); } .d-fin-ico.google .g-r { fill: var(--g-red); }

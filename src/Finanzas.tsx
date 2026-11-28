@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { dateKey, linkPago, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type Movimiento, type MovTipo } from './lib/model'
-import { activas, aCentavos, borrarMov, CATEGORIAS_GASTO, CATEGORIAS_INGRESO, confirmar, fijosMes, guardarCuenta, guardarFijo, guardarMov, mesCuenta, mesDe, mesMas, movimientosMes, nombreMes, pesos, porConfirmar, quitarCuenta, quitarFijo, resumenMes, saldoDe, TIPO_CUENTA, totales, type NuevoMov } from './lib/finanzas'
+import { activas, aCentavos, borrarMov, cadaTexto, CATEGORIAS_GASTO, DIAS_SEMANA, CATEGORIAS_INGRESO, confirmar, fijosMes, guardarCuenta, guardarFijo, guardarMov, mesCuenta, mesDe, mesMas, movimientosMes, nombreMes, pesos, porConfirmar, quitarCuenta, quitarFijo, resumenMes, saldoDe, TIPO_CUENTA, totales, type NuevoMov } from './lib/finanzas'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { Sheet } from './Sheet'
 import { haptic } from './lib/haptic'
@@ -32,6 +32,11 @@ function diaTexto(day: string, hoy: string): string {
   const ayer = new Date(`${hoy}T12:00:00`); ayer.setDate(ayer.getDate() - 1)
   if (dateKey(ayer) === day) return 'Ayer'
   return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES_CORTOS[d.getMonth()]}`
+}
+
+function fechaCorta(day: string): string {
+  const d = new Date(`${day}T12:00:00`)
+  return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]}`
 }
 
 function montoTexto(c: number): string {
@@ -167,8 +172,8 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
         {!fijos.length ? <p className="d-hint left">Renta, suscripciones, lo que pagas cada mes. Se anotan solos el día que tocan y te pregunta si los pagaste.</p>
           : <ul className="d-fin-lista">{fijos.map(f => <li key={f.fijo.id} className={f.fijo.link ? 'con-link' : ''}><button type="button" onClick={() => setAbierto({ que: 'fijo', fijo: f.fijo })}>
             <span className="d-fin-ava" style={pinta(colorCat(f.fijo.categoria))}>{inicial(f.fijo.nombre)}</span>
-            <span className="d-fin-txt"><b>{f.fijo.nombre}</b><small>Día {f.fijo.dia} · {f.fijo.cuenta ? nombreDe.get(f.fijo.cuenta) ?? 'Cuenta borrada' : 'Sin cuenta'}</small></span>
-            <strong className={f.anotado ? 'pagado' : f.saltado ? 'saltado' : ''}><small>{f.anotado ? '✓ Anotado' : f.saltado ? 'No se pagó' : `El ${Number(f.day.slice(8))}`}</small>{pesos(f.fijo.monto)}</strong>
+            <span className="d-fin-txt"><b>{f.fijo.nombre}</b><small>{cadaTexto(f.fijo)} · {f.fijo.cuenta ? nombreDe.get(f.fijo.cuenta) ?? 'Cuenta borrada' : 'Sin cuenta'}</small></span>
+            <strong className={f.anotado ? 'pagado' : f.saltado ? 'saltado' : ''}><small>{f.anotado ? '✓ Anotado' : f.saltado ? 'No se pagó' : f.day === hoy ? 'Hoy' : fechaCorta(f.day)}</small>{pesos(f.fijo.monto)}</strong>
           </button>{f.fijo.link && <a className="d-fin-ir" href={f.fijo.link} target="_blank" rel="noopener noreferrer" aria-label={`Ir a pagar ${f.fijo.nombre}`} title="Ir a pagar"><Externo grande /></a>}</li>)}</ul>}
       </div>
     </>}
@@ -262,31 +267,40 @@ function CuentaSheet({ data, tipo: tipo0, cuenta, onClose, onGuardar, onQuitar }
   </Sheet>
 }
 
-function FijoSheet({ data, fijo, onClose, onGuardar, onQuitar }: { data: AppData; fijo?: GastoFijo; onClose: () => void; onGuardar: (f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number; link?: string }) => void; onQuitar?: () => void }) {
+type Cada = 'mes' | 'semana' | 'anio'
+function FijoSheet({ data, fijo, onClose, onGuardar, onQuitar }: { data: AppData; fijo?: GastoFijo; onClose: () => void; onGuardar: (f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number; link?: string; cada?: 'semana' | 'anio'; mes?: number }) => void; onQuitar?: () => void }) {
   const cuentas = activas(data)
   const [nombre, setNombre] = useState(fijo?.nombre ?? '')
   const [monto, setMonto] = useState(fijo ? montoTexto(fijo.monto) : '')
   const [cuenta, setCuenta] = useState(fijo ? fijo.cuenta : cuentas[0]?.id ?? '')
   const [categoria, setCategoria] = useState(fijo?.categoria ?? 'Suscripciones')
-  const [dia, setDia] = useState(fijo ? String(fijo.dia) : '')
+  const [cada, setCada] = useState<Cada>(fijo?.cada ?? 'mes')
+  const [dia, setDia] = useState(fijo && !fijo.cada ? String(fijo.dia) : '')
+  const [semana, setSemana] = useState(fijo?.cada === 'semana' ? String(fijo.dia) : '')
+  const [fecha, setFecha] = useState(fijo?.cada === 'anio' ? `${new Date().getFullYear()}-${String(fijo.mes).padStart(2, '0')}-${String(fijo.dia).padStart(2, '0')}` : '')
   const [link, setLink] = useState(fijo?.link ?? '')
   const linkMalo = !!link.trim() && !linkPago(link)
   const centavos = aCentavos(monto)
-  const d = Number(dia)
-  const falta = !nombre.trim() ? 'Escribe qué es' : !centavos ? 'Escribe cuánto' : !(Number.isInteger(d) && d >= 1 && d <= 31) ? 'Elige el día (1 a 31)' : cuenta !== '' && !cuentas.some(c => c.id === cuenta) ? 'Elige la cuenta' : linkMalo ? 'Revisa el link' : ''
+  const d = cada === 'semana' ? Number(semana) : cada === 'anio' ? Number(fecha.slice(8, 10)) : Number(dia)
+  const mesAnio = Number(fecha.slice(5, 7))
+  const diaOk = cada === 'semana' ? d >= 1 && d <= 7 : cada === 'anio' ? /^\d{4}-\d{2}-\d{2}$/.test(fecha) && mesAnio >= 1 : Number.isInteger(d) && d >= 1 && d <= 31
+  const falta = !nombre.trim() ? 'Escribe qué es' : !centavos ? 'Escribe cuánto' : !diaOk ? (cada === 'semana' ? 'Elige el día de la semana' : cada === 'anio' ? 'Elige la fecha' : 'Elige el día (1 a 31)') : cuenta !== '' && !cuentas.some(c => c.id === cuenta) ? 'Elige la cuenta' : linkMalo ? 'Revisa el link' : ''
   return <Sheet title={fijo ? fijo.nombre : 'Nuevo gasto fijo'} onClose={onClose}>
     <label className="d-field"><span>¿Qué es?</span><input className="d-input" maxLength={60} placeholder="Ej. Renta, Netflix, gimnasio" value={nombre} onChange={e => setNombre(e.target.value)} /></label>
-    <div className="d-fin-dos fijo">
+    <div className="d-seg d-fin-seg">{([['mes', 'Mensual'], ['semana', 'Semanal'], ['anio', 'Anual']] as [Cada, string][]).map(([v, l]) => <button key={v} type="button" className={cada === v ? 'on' : ''} aria-pressed={cada === v} onClick={() => { haptic(6); setCada(v) }}>{l}</button>)}</div>
+    <div className={cada === 'semana' ? 'd-fin-uno' : `d-fin-dos ${cada === 'mes' ? 'fijo' : 'par'}`}>
       <Monto label="¿Cuánto?" valor={monto} on={setMonto} />
-      <label className="d-field"><span>Día del mes</span><input className="d-input d-fin-dia-in" inputMode="numeric" placeholder="1 a 31" value={dia} onChange={e => setDia(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+      {cada === 'mes' && <label className="d-field"><span>Día del mes</span><input className="d-input d-fin-dia-in" inputMode="numeric" placeholder="1 a 31" value={dia} onChange={e => setDia(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>}
+      {cada === 'anio' && <label className="d-field"><span>¿Qué día del año?</span><input className="d-input" type="date" value={fecha} onChange={e => setFecha(e.target.value)} /></label>}
     </div>
+    {cada === 'semana' && <Chips label="¿Qué día de la semana?" opciones={DIAS_SEMANA.map((n, i) => [String(i + 1), n.charAt(0).toUpperCase() + n.slice(1, 3)] as [string, string])} valor={semana} on={setSemana} />}
     <Chips label="¿Con qué se paga?" opciones={[...cuentas.map(c => [c.id, c.nombre] as [string, string]), ['', 'Sin cuenta']]} valor={cuenta} on={setCuenta} />
-    <p className="d-hint left d-fin-nota">Se anota solo el día que toca y te pregunta si lo pagaste.</p>
+    <p className="d-hint left d-fin-nota">Se anota solo cada vez que toca y te pregunta si lo pagaste.</p>
     <Chips label="Categoría" opciones={CATEGORIAS_GASTO.map(c => [c, c] as [string, string])} valor={categoria} on={setCategoria} color={c => colorCat(c)} />
     <label className="d-field"><span>Link para pagar (opcional)</span><input className="d-input" type="url" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={300} placeholder="Ej. la página de pago de tu banco o servicio" value={link} onChange={e => setLink(e.target.value)} /></label>
     {linkMalo ? <p className="d-hint left red d-fin-nota">Ese link no parece válido. Debe ser una página segura (https).</p> : <p className="d-hint left d-fin-nota">Te sale un botón "Ir a pagar" que abre esa página.</p>}
     <Pie>
-      <button type="button" className="d-btn green wide" disabled={!!falta} onClick={() => { if (falta || !centavos) return; onGuardar({ nombre, monto: centavos, cuenta, categoria, dia: d, link: link.trim() || undefined }) }}>{falta || 'Guardar'}</button>
+      <button type="button" className="d-btn green wide" disabled={!!falta} onClick={() => { if (falta || !centavos) return; onGuardar({ nombre, monto: centavos, cuenta, categoria, dia: d, link: link.trim() || undefined, ...(cada === 'mes' ? {} : { cada }), ...(cada === 'anio' ? { mes: mesAnio } : {}) }) }}>{falta || 'Guardar'}</button>
       {onQuitar && <button type="button" className="d-link d-fin-borrar" onClick={onQuitar}>Quitar gasto fijo</button>}
     </Pie>
   </Sheet>

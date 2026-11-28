@@ -461,8 +461,19 @@ async function syncChecks() {
     assert.equal(await slow.syncNow(), true)
     assert.equal(slow.pendingCount(), 0)
     await first
+    // 6) Al abrir, start() espera la primera bajada: lo nuevo de la nube ya está aplicado antes de que la app pueda guardar.
+    const llegada = []
+    const abre = new SyncEngine({ client: fakeClient(), userId: 'u', store: { load: async () => null, save: async () => {} }, onRemote: async rows => { llegada.push(...rows.map(r => r.id)) }, onStatus: () => {} })
+    const listo = abre.start()
+    assert.equal(llegada.length, 0)
+    assert.equal(await listo, true)
+    assert.deepEqual(llegada, ['t1'], 'start() no resuelve hasta tener lo de la nube')
+    abre.stop()
+    const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
+    const i = app.indexOf('await Promise.race([sync.start()'), j = app.indexOf('setCloudReady(true)', i)
+    assert.ok(i > 0 && j > i, 'la nube queda lista hasta después de la primera bajada')
   } finally { console.warn = quiet }
-  ok('sincronización: datos antes que cursor, resultado explícito y refresco sin pisar lo pendiente')
+  ok('sincronización: datos antes que cursor, resultado explícito, refresco sin pisar lo pendiente y al abrir primero baja lo nuevo (un teléfono con datos viejos ya no pisa los ajustes)')
 }
 const { binauralWav, AUDIO_PRESETS, LOOP_SECONDS } = moduleOf('binaural')
 assert.deepEqual(AUDIO_PRESETS.map(p => [p.name, p.beat]), [['Leer', 10], ['Calma', 6], ['Enfoque', 14]])
@@ -1028,8 +1039,8 @@ ok('comida: totales, nube, modo crecimiento sin calorías, fase por cintura, gas
   assert.equal(rt.title, 'Espalda, bíceps y antebrazo')
   const steps = R.stepsOf(rt)
   assert.equal(steps[0].item.name, 'Práctica de handstand'); assert.equal(steps[1].item.name, 'Muscle up')
-  assert.equal(steps.at(-1).item.name, 'Chin ups')
-  assert.equal(steps.filter(x => x.item.name === 'Dominadas').length, 5)
+  assert.equal(steps.at(-1).item.name, 'Colgarse de la barra')
+  assert.equal(steps.filter(x => x.item.name === 'Dominadas').length, 3)
   assert.equal(steps.filter(x => x.item.name === 'Curl de toalla superior').length, 3)
   const pull = rt.items.find(i => i.name === 'Curl de toalla superior')
   let d = base
@@ -1883,7 +1894,7 @@ ok('rutina de Kiki: dominadas y chin ups normales a 7, curl de toalla inferior a
   const R = moduleOf('rutina')
   const plan = R.seedWeek()
   assert.equal(plan.week[2].rounds, 3)
-  assert.equal(plan.week[2].items.find(i => i.name === 'Dominadas').rounds, 5)
+  assert.equal(plan.week[2].items.find(i => i.name === 'Dominadas').rounds, 3)
   const cuatro = { ...plan, week: plan.week.map((rt, i) => rt && i === 2 ? { ...rt, rounds: 4, items: rt.items.map(it => /^(Dominadas|Chin ups)$/.test(it.name) ? { ...it, rounds: 4 } : it) } : rt) }
   const d0 = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: cuatro, rondas2611: true } })
   const d1 = normalizeData(R.deshacerRondas2611(d0))
@@ -2954,7 +2965,7 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.equal(normalizeData({ ...d, settings: { ...d.settings, hoyNo: { day: 'ayer', names: ['x'] } } }).settings.hoyNo, undefined)
   const viejo = normalizeData({ ...d, settings: { ...d.settings, train: { ...d.settings.train, week: d.settings.train.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === 'Dominadas' ? { ...i, target: 7 } : i) } : rt) } } })
   const m = normalizeData(R.dominadas2811(viejo))
-  for (const i of [2, 5]) { const dom = m.settings.train.week[i].items.find(x => x.name === 'Dominadas'); assert.deepEqual([dom.target, dom.rounds], [5, 5]); assert.equal(m.settings.train.week[i].items.find(x => x.name === 'Chin ups').target, 7) }
+  for (const i of [2, 5]) { const dom = m.settings.train.week[i].items.find(x => x.name === 'Dominadas'); assert.deepEqual([dom.target, dom.rounds], [5, 3]); assert.equal(m.settings.train.week[i].items.find(x => x.name === 'Chin ups').target, 7) }
   assert.equal(m.settings.dominadas2811, true)
   assert.ok(fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8').includes('dominadas2811(d)'))
   const src = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
@@ -3129,4 +3140,59 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   const src = fs.readFileSync(path.join(__dirname, '../src/Finanzas.tsx'), 'utf8')
   assert.ok((src.match(/rel="noopener noreferrer"/g) || []).length >= 2)
   ok('gastos fijos con link para ir a pagar (solo https, se abre aparte)')
+}
+{
+  const R = moduleOf('rutina')
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.seedWeek() } })
+  const viejo = normalizeData({ ...base, settings: { ...base.settings, train: { ...base.settings.train, week: base.settings.train.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === 'Dominadas' || i.name === 'Chin ups' ? { ...i, rounds: 5 } : i) } : rt) } } })
+  const m = normalizeData(R.rondas2811(viejo))
+  for (const d of [2, 5]) {
+    const it = m.settings.train.week[d].items
+    assert.deepEqual(['Dominadas', 'Chin ups'].map(n => { const x = it.find(i => i.name === n); return [x.target, x.rounds] }), [[5, 3], [7, 3]])
+    assert.equal(it.find(i => i.name === 'Remo con toalla en barra').rounds, undefined, 'lo demás no cambia')
+  }
+  assert.equal(m.settings.rondas2811, true)
+  assert.deepEqual(R.seedWeek().week[2].items.filter(i => /Dominadas$|Chin ups/.test(i.name)).map(i => i.rounds), [3, 3])
+  assert.ok(fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8').includes('rondas2811(d)'))
+  ok('dominadas y chin ups a 3 rondas (cuidar las manos)')
+}
+{
+  const F = moduleOf('finanzas')
+  let d = normalizeData({ ...EMPTY_DATA })
+  const creado = Date.parse('2026-11-01T12:00:00')
+  d = F.guardarFijo(d, { nombre: 'Clase', monto: 30000, cuenta: '', categoria: 'Salud', dia: 1, cada: 'semana' }, undefined, creado)
+  d = F.guardarFijo(d, { nombre: 'Dominio', monto: 19883, cuenta: '', categoria: 'Negocio', dia: 21, mes: 4, cada: 'anio' }, undefined, creado)
+  d = F.guardarFijo(d, { nombre: 'Seguro', monto: 500000, cuenta: '', categoria: 'Otros', dia: 15, mes: 11, cada: 'anio' }, undefined, creado)
+  assert.deepEqual(d.fijos.map(f => [f.cada, f.dia, f.mes]), [['semana', 1, undefined], ['anio', 21, 4], ['anio', 15, 11]])
+  assert.deepEqual(d.fijos.map(F.cadaTexto), ['Cada lunes', 'Cada 21 abr', 'Cada 15 nov'])
+  const hoy = '2026-11-28'
+  const c = F.cobrarFijos(d, hoy, 9)
+  const clase = c.movimientos.filter(m => m.nota === 'Clase').map(m => m.day).sort()
+  assert.deepEqual(clase, ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'], 'cada lunes desde que lo creaste')
+  assert.deepEqual(c.movimientos.filter(m => m.nota === 'Seguro').map(m => [m.day, m.id.endsWith('~2026')]), [['2026-11-15', true]])
+  assert.equal(c.movimientos.filter(m => m.nota === 'Dominio').length, 0, 'abril ya había pasado al crearlo')
+  assert.equal(F.cobrarFijos(c, hoy), c)
+  assert.equal(F.cobrarFijos(c, '2026-11-30').movimientos.filter(m => m.nota === 'Clase').length, 5)
+  assert.equal(F.cobrarFijos(c, '2027-04-21').movimientos.filter(m => m.nota === 'Dominio').length, 1)
+  assert.equal(F.cobrarFijos(c, '2027-04-21').movimientos.filter(m => m.nota === 'Seguro').length, 1, 'el seguro de 2027 aún no toca')
+  const lunes = c.movimientos.find(m => m.day === '2026-11-16')
+  const no = F.borrarMov(c, lunes.id)
+  assert.ok(no.fijos.find(f => f.nombre === 'Clase').saltar.includes('2026-11-16'))
+  assert.equal(F.cobrarFijos(no, hoy), no, 'esa semana no vuelve')
+  const noSeguro = F.borrarMov(c, c.movimientos.find(m => m.nota === 'Seguro').id)
+  assert.deepEqual(noSeguro.fijos.find(f => f.nombre === 'Seguro').saltar, ['2026'])
+  assert.equal(F.cobrarFijos(noSeguro, '2027-11-15').movimientos.filter(m => m.nota === 'Seguro').length, 1, 'el año siguiente sí')
+  const fm = F.fijosMes(c, hoy)
+  assert.deepEqual(fm.map(x => [x.fijo.nombre, x.day, x.anotado]), [['Seguro', '2026-11-15', true], ['Clase', '2026-11-23', true], ['Dominio', '2027-04-21', false]])
+  assert.equal(F.fijosMes(d, '2026-11-24').find(x => x.fijo.nombre === 'Clase').day, '2026-11-30', 'sin anotar muestra el próximo lunes')
+  assert.equal(F.proximaVez(d.fijos[0], '2026-11-30'), '2026-11-30')
+  assert.equal(F.proximaVez(d.fijos[1], '2026-11-28'), '2027-04-21')
+  const vuelta = normalizeData(JSON.parse(JSON.stringify(no)))
+  assert.deepEqual(vuelta.fijos, no.fijos)
+  assert.equal(normalizeData({ ...d, fijos: [{ ...d.fijos[0], dia: 9 }] }).fijos.length, 0, 'semana solo 1 a 7')
+  assert.equal(normalizeData({ ...d, fijos: [{ ...d.fijos[1], mes: undefined }] }).fijos.length, 0, 'anual necesita mes')
+  assert.equal(F.guardarFijo(d, { nombre: 'X', monto: 1, cuenta: '', categoria: 'Otros', dia: 8, cada: 'semana' }), d)
+  const src = fs.readFileSync(path.join(__dirname, '../src/Finanzas.tsx'), 'utf8')
+  assert.ok(src.includes("'Semanal'") && src.includes("'Anual'"))
+  ok('gastos fijos cada semana o cada año: se anotan solos cada vez, sin repetir, y "No lo pagué" salta solo esa semana o ese año')
 }

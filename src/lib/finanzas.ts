@@ -95,21 +95,59 @@ export function movimientosMes(data: AppData, mes: string): Movimiento[] {
   return data.movimientos.filter(m => mesDe(m.day) === mes).sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at)
 }
 
+export const DIAS_SEMANA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] as const
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const dt = (day: string) => new Date(`${day}T12:00:00`)
+const masDias = (day: string, n: number) => { const d = dt(day); d.setDate(d.getDate() + n); return dateKey(d) }
+
 export function diaDelFijo(f: GastoFijo, mes: string): string {
   const [a, m] = mes.split('-').map(Number)
   const ultimo = new Date(a, m, 0).getDate()
   return `${mes}-${String(Math.min(f.dia, ultimo)).padStart(2, '0')}`
 }
-export const idFijo = (fijoId: string, mes: string) => `fijo~${fijoId}~${mes}`
+function diaDelAnio(f: GastoFijo, anio: number): string {
+  return diaDelFijo(f, `${anio}-${String(f.mes ?? 1).padStart(2, '0')}`)
+}
+export function claveDe(f: GastoFijo, day: string): string {
+  return f.cada === 'semana' ? day : f.cada === 'anio' ? day.slice(0, 4) : day.slice(0, 7)
+}
+export function cadaTexto(f: GastoFijo): string {
+  if (f.cada === 'semana') return `Cada ${DIAS_SEMANA[f.dia - 1]}`
+  if (f.cada === 'anio') return `Cada ${f.dia} ${MESES_CORTOS[(f.mes ?? 1) - 1]}`
+  return `Día ${f.dia}`
+}
+function ocurrencias(f: GastoFijo, desde: string, hasta: string): string[] {
+  const out: string[] = []
+  if (f.cada === 'semana') {
+    let d = desde < masDias(hasta, -7 * 11) ? masDias(hasta, -7 * 11) : desde
+    const quiero = f.dia % 7
+    while (dt(d).getDay() !== quiero) d = masDias(d, 1)
+    for (; d <= hasta; d = masDias(d, 7)) out.push(d)
+  } else if (f.cada === 'anio') {
+    for (let a = Math.max(Number(desde.slice(0, 4)), Number(hasta.slice(0, 4)) - 2); a <= Number(hasta.slice(0, 4)); a++) out.push(diaDelAnio(f, a))
+  } else {
+    let mes = mesDe(desde) < mesMas(mesDe(hasta), -11) ? mesMas(mesDe(hasta), -11) : mesDe(desde)
+    for (let k = 0; k < 12 && mes <= mesDe(hasta); k++, mes = mesMas(mes, 1)) out.push(diaDelFijo(f, mes))
+  }
+  return out.filter(d => d >= desde && d <= hasta)
+}
+export function proximaVez(f: GastoFijo, hoy: string): string {
+  if (f.cada === 'semana') { let d = hoy; while (dt(d).getDay() !== f.dia % 7) d = masDias(d, 1); return d }
+  if (f.cada === 'anio') { const este = diaDelAnio(f, Number(hoy.slice(0, 4))); return este >= hoy ? este : diaDelAnio(f, Number(hoy.slice(0, 4)) + 1) }
+  const este = diaDelFijo(f, mesDe(hoy)); return este >= hoy ? este : diaDelFijo(f, mesMas(mesDe(hoy), 1))
+}
+export const idFijo = (fijoId: string, clave: string) => `fijo~${fijoId}~${clave}`
 
 export type FijoMes = { fijo: GastoFijo; day: string; anotado: boolean; saltado: boolean }
 export function fijosMes(data: AppData, hoy: string): FijoMes[] {
-  const mes = mesDe(hoy)
-  return data.fijos.map(fijo => ({
-    fijo, day: diaDelFijo(fijo, mes),
-    anotado: data.movimientos.some(m => m.fijo === fijo.id && mesDe(m.day) === mes),
-    saltado: !!fijo.saltar?.includes(mes),
-  })).sort((a, b) => a.day.localeCompare(b.day) || a.fijo.nombre.localeCompare(b.fijo.nombre))
+  return data.fijos.map(fijo => {
+    const ultima = ocurrencias(fijo, '0000-00-00', hoy).at(-1)
+    const enCurso = fijo.cada === 'semana' ? (ultima && ultima > masDias(hoy, -7) ? ultima : '') : fijo.cada === 'anio' ? diaDelAnio(fijo, Number(hoy.slice(0, 4))) : diaDelFijo(fijo, mesDe(hoy))
+    const clave = enCurso ? claveDe(fijo, enCurso) : ''
+    const anotado = !!clave && data.movimientos.some(m => m.fijo === fijo.id && claveDe(fijo, m.day) === clave)
+    const saltado = !!clave && !!fijo.saltar?.includes(clave)
+    return { fijo, day: anotado || saltado ? enCurso : proximaVez(fijo, hoy), anotado, saltado }
+  }).sort((a, b) => a.day.localeCompare(b.day) || a.fijo.nombre.localeCompare(b.fijo.nombre))
 }
 
 export function cobrarFijos(data: AppData, hoy: string, ahora = Date.now()): AppData {
@@ -118,12 +156,11 @@ export function cobrarFijos(data: AppData, hoy: string, ahora = Date.now()): App
   const nuevos: Movimiento[] = []
   for (const f of data.fijos) {
     const desde = f.at > 0 ? dateKey(new Date(f.at)) : hoy
-    let mes = mesDe(desde) < mesMas(mesDe(hoy), -11) ? mesMas(mesDe(hoy), -11) : mesDe(desde)
-    for (let k = 0; k < 12 && mes <= mesDe(hoy); k++, mes = mesMas(mes, 1)) {
-      const day = diaDelFijo(f, mes)
-      const id = idFijo(f.id, mes)
-      if (day < desde || day > hoy || hay.has(id) || f.saltar?.includes(mes)) continue
-      if (data.movimientos.some(m => m.fijo === f.id && mesDe(m.day) === mes)) continue
+    for (const day of ocurrencias(f, desde, hoy)) {
+      const clave = claveDe(f, day)
+      const id = idFijo(f.id, clave)
+      if (hay.has(id) || f.saltar?.includes(clave)) continue
+      if (data.movimientos.some(m => m.fijo === f.id && claveDe(f, m.day) === clave)) continue
       const existe = !f.cuenta || data.cuentas.some(c => c.id === f.cuenta && !c.archivada)
       nuevos.push({ id, tipo: 'gasto', monto: f.monto, cuenta: existe ? f.cuenta : '', categoria: f.categoria, nota: f.nombre, day, at: ahora, fijo: f.id, porConfirmar: true })
       hay.add(id)
@@ -158,8 +195,7 @@ export function borrarMov(data: AppData, id: string): AppData {
   const m = data.movimientos.find(x => x.id === id)
   if (!m) return data
   const movimientos = data.movimientos.filter(x => x.id !== id)
-  const mes = mesDe(m.day)
-  const fijos = m.fijo ? data.fijos.map(f => f.id === m.fijo && !f.saltar?.includes(mes) ? { ...f, saltar: [...(f.saltar ?? []), mes].sort().slice(-36) } : f) : data.fijos
+  const fijos = m.fijo ? data.fijos.map(f => { if (f.id !== m.fijo) return f; const clave = claveDe(f, m.day); return f.saltar?.includes(clave) ? f : { ...f, saltar: [...(f.saltar ?? []), clave].sort().slice(-60) } }) : data.fijos
   return { ...data, movimientos, fijos }
 }
 
@@ -183,11 +219,11 @@ export function quitarCuenta(data: AppData, id: string): AppData {
     : { ...data, cuentas: data.cuentas.filter(c => c.id !== id) }
 }
 
-export function guardarFijo(data: AppData, f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number; link?: string }, id?: string, ahora = Date.now()): AppData {
+export function guardarFijo(data: AppData, f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number; link?: string; cada?: 'semana' | 'anio'; mes?: number }, id?: string, ahora = Date.now()): AppData {
   const nombre = f.nombre.trim().slice(0, 60)
-  if (!nombre || f.monto <= 0 || f.monto > MAX || f.dia < 1 || f.dia > 31 || (f.cuenta !== '' && !data.cuentas.some(c => c.id === f.cuenta))) return data
+  if (!nombre || f.monto <= 0 || f.monto > MAX || f.dia < 1 || f.dia > (f.cada === 'semana' ? 7 : 31) || (f.cada === 'anio' && !(f.mes && f.mes >= 1 && f.mes <= 12)) || (f.cuenta !== '' && !data.cuentas.some(c => c.id === f.cuenta))) return data
   const previo = id ? data.fijos.find(x => x.id === id) : undefined
-  const fila: GastoFijo = { id: previo?.id ?? makeId(), nombre, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria || 'Otros', dia: Math.round(f.dia), at: previo?.at ?? ahora, ...(previo?.saltar ? { saltar: previo.saltar } : {}), ...(linkPago(f.link) ? { link: linkPago(f.link) } : {}) }
+  const fila: GastoFijo = { id: previo?.id ?? makeId(), nombre, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria || 'Otros', dia: Math.round(f.dia), at: previo?.at ?? ahora, ...(previo?.saltar ? { saltar: previo.saltar } : {}), ...(linkPago(f.link) ? { link: linkPago(f.link) } : {}), ...(f.cada ? { cada: f.cada } : {}), ...(f.cada === 'anio' ? { mes: f.mes } : {}) }
   return { ...data, fijos: previo ? data.fijos.map(x => x.id === previo.id ? fila : x) : [...data.fijos, fila] }
 }
 export function quitarFijo(data: AppData, id: string): AppData {

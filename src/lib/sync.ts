@@ -64,7 +64,7 @@ export class SyncEngine {
     this.schedulePush(900)
   }
 
-  start() {
+  start(): Promise<boolean> {
     this.stopped = false
     const onWake = () => { if (!document.hidden) void this.sync() }
     const onHide = () => { if (document.hidden) void this.sync() }
@@ -79,7 +79,7 @@ export class SyncEngine {
       document.removeEventListener('visibilitychange', onHide)
       document.removeEventListener('visibilitychange', onWake)
     }
-    void this.sync()
+    return this.sync()
   }
 
   private cleanup = () => {}

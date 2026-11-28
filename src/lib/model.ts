@@ -123,6 +123,7 @@ export type Settings = {
   cierre2711?: boolean
   planche2711?: boolean
   dominadas2811?: boolean
+  rondas2811?: boolean
   finanzasAviso?: boolean
   hoyNo?: { day: string; names: string[] }
 }
@@ -133,7 +134,7 @@ export type CuentaTipo = 'efectivo' | 'debito' | 'credito' | 'ahorro'
 export type Cuenta = { id: string; nombre: string; tipo: CuentaTipo; inicial: number; orden: number; at: number; archivada?: boolean; sinSaldo?: boolean }
 export type MovTipo = 'gasto' | 'ingreso' | 'mover'
 export type Movimiento = { id: string; tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; at: number; fijo?: string; noDescuenta?: boolean; porConfirmar?: boolean }
-export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number; saltar?: string[]; link?: string }
+export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number; saltar?: string[]; link?: string; cada?: 'semana' | 'anio'; mes?: number }
 export type AppData = {
   version: 2; schemaRevision: 3; profile: Profile; settings: Settings
   habits: Record<string, string[]>
@@ -380,10 +381,12 @@ export function cleanMovimientoRow(value: Rec): Movimiento | null {
   return compact({ id, tipo, monto, cuenta, destino: destino || undefined, categoria: tipo === 'mover' ? undefined : cleanText(value.categoria, 40) || undefined, nota: cleanText(value.nota, 120) || undefined, day: value.day, at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`), fijo: cleanText(value.fijo, 160) || undefined, noDescuenta: tipo !== 'mover' && cuenta && value.noDescuenta === true ? true : undefined, porConfirmar: value.porConfirmar === true ? true : undefined }) as Movimiento
 }
 export function cleanFijoRow(value: Rec): GastoFijo | null {
-  const id = idOf(value), nombre = cleanText(value.nombre, 60), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1), dia = int(value.dia, 1, 31)
-  if (!id || !nombre || monto === undefined || dia === undefined) return null
-  const saltar = Array.isArray(value.saltar) ? [...new Set(value.saltar.filter((m): m is string => typeof m === 'string' && /^\d{4}-\d{2}$/.test(m)))].sort().slice(-36) : []
-  return compact({ id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0, saltar: saltar.length ? saltar : undefined, link: linkPago(value.link) }) as GastoFijo
+  const cada = value.cada === 'semana' || value.cada === 'anio' ? value.cada : undefined
+  const id = idOf(value), nombre = cleanText(value.nombre, 60), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1), dia = int(value.dia, 1, cada === 'semana' ? 7 : 31)
+  const mes = cada === 'anio' ? int(value.mes, 1, 12) : undefined
+  if (!id || !nombre || monto === undefined || dia === undefined || (cada === 'anio' && mes === undefined)) return null
+  const saltar = Array.isArray(value.saltar) ? [...new Set(value.saltar.filter((m): m is string => typeof m === 'string' && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(m)))].sort().slice(-60) : []
+  return compact({ id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0, saltar: saltar.length ? saltar : undefined, link: linkPago(value.link), cada, mes }) as GastoFijo
 }
 export function cleanMealRow(value: Rec): Meal | null {
   const id = idOf(value)
@@ -549,6 +552,7 @@ export function cleanSettings(value: unknown): Settings {
     cierre2711: v.cierre2711 === true ? true : undefined,
     planche2711: v.planche2711 === true ? true : undefined,
     dominadas2811: v.dominadas2811 === true ? true : undefined,
+    rondas2811: v.rondas2811 === true ? true : undefined,
     finanzasAviso: v.finanzasAviso === true ? true : undefined,
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     tablas: cleanTablas(v.tablas),

@@ -1618,6 +1618,8 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-fin-dos { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; }
 .d-fin-dos.fijo { grid-template-columns: minmax(0, 1fr) 110px; }
 .d-fin-dos .d-input[type=date] { padding: 0 10px; font-size: 16px; }
+.d-fin-dos .d-input { min-width: 0; width: 100%; }
+.d-fin-dos.par { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .d-fin-dia-in { text-align: center; font-size: 22px; font-weight: 900; min-height: 64px; }
 .d-fin-nota { margin-top: -6px; font-size: 14px; }
 .d-fin-switch { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--d-line); border-radius: 16px; background: var(--d-surface); cursor: pointer; }

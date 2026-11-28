@@ -100,7 +100,8 @@ var ALL_MODULES = {
 	bible: true,
 	training: true,
 	focus: true,
-	food: true
+	food: true,
+	money: false
 };
 function modulesOf(settings) {
 	return settings.modules ?? ALL_MODULES;
@@ -214,6 +215,9 @@ var EMPTY_DATA = {
 	exercises: [],
 	meals: [],
 	training: [],
+	cuentas: [],
+	movimientos: [],
+	fijos: [],
 	activeFocus: null,
 	activeReading: null,
 	activeWorkout: null
@@ -504,6 +508,82 @@ function cleanMealItem(value) {
 		foodId: cleanText(value.foodId, 60) || void 0
 	});
 }
+function linkPago(value) {
+	const texto = cleanText(value, 300);
+	if (!texto) return void 0;
+	try {
+		const u = new URL(/^https?:\/\//i.test(texto) ? texto : `https://${texto}`);
+		return u.protocol === "https:" && u.hostname.includes(".") ? u.href : void 0;
+	} catch {
+		return;
+	}
+}
+var TIPOS_CUENTA = [
+	"efectivo",
+	"debito",
+	"credito",
+	"ahorro"
+];
+var MAX_CENTAVOS = 1e10;
+function centavos(value, min) {
+	return typeof value === "number" && Number.isInteger(value) && value >= min && value <= MAX_CENTAVOS ? value : void 0;
+}
+function cleanCuentaRow(value) {
+	const id = idOf(value), nombre = cleanText(value.nombre, 40);
+	const inicial = centavos(value.inicial, -1e10);
+	if (!id || !nombre || !TIPOS_CUENTA.includes(value.tipo) || inicial === void 0) return null;
+	return compact({
+		id,
+		nombre,
+		tipo: value.tipo,
+		inicial: value.sinSaldo === true ? 0 : inicial,
+		orden: int(value.orden, 0, 999) ?? 0,
+		at: stamp(value.at) ?? 0,
+		archivada: value.archivada === true ? true : void 0,
+		sinSaldo: value.sinSaldo === true ? true : void 0
+	});
+}
+function cleanMovimientoRow(value) {
+	const id = idOf(value), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1);
+	const tipo = value.tipo === "gasto" || value.tipo === "ingreso" || value.tipo === "mover" ? value.tipo : null;
+	if (!id || !tipo || monto === void 0 || !isDay(value.day)) return null;
+	const destino = tipo === "mover" ? cleanText(value.destino, 160) : "";
+	if (tipo === "mover" && (!cuenta || !destino || destino === cuenta)) return null;
+	return compact({
+		id,
+		tipo,
+		monto,
+		cuenta,
+		destino: destino || void 0,
+		categoria: tipo === "mover" ? void 0 : cleanText(value.categoria, 40) || void 0,
+		nota: cleanText(value.nota, 120) || void 0,
+		day: value.day,
+		at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`),
+		fijo: cleanText(value.fijo, 160) || void 0,
+		noDescuenta: tipo !== "mover" && cuenta && value.noDescuenta === true ? true : void 0,
+		porConfirmar: value.porConfirmar === true ? true : void 0
+	});
+}
+function cleanFijoRow(value) {
+	const cada = value.cada === "semana" || value.cada === "anio" ? value.cada : void 0;
+	const id = idOf(value), nombre = cleanText(value.nombre, 60), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1), dia = int(value.dia, 1, cada === "semana" ? 7 : 31);
+	const mes = cada === "anio" ? int(value.mes, 1, 12) : void 0;
+	if (!id || !nombre || monto === void 0 || dia === void 0 || cada === "anio" && mes === void 0) return null;
+	const saltar = Array.isArray(value.saltar) ? [...new Set(value.saltar.filter((m) => typeof m === "string" && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(m)))].sort().slice(-60) : [];
+	return compact({
+		id,
+		nombre,
+		monto,
+		cuenta,
+		categoria: cleanText(value.categoria, 40) || "Otros",
+		dia,
+		at: stamp(value.at) ?? 0,
+		saltar: saltar.length ? saltar : void 0,
+		link: linkPago(value.link),
+		cada,
+		mes
+	});
+}
 function cleanMealRow(value) {
 	const id = idOf(value);
 	if (!id || !isDay(value.day) || !Array.isArray(value.items)) return null;
@@ -724,7 +804,8 @@ function cleanSettings(value) {
 			bible: m.bible !== false,
 			training: m.training !== false,
 			focus: m.focus !== false,
-			food: m.food !== false
+			food: m.food !== false,
+			money: m.money === true
 		} : void 0,
 		footballDays: Array.isArray(v.footballDays) ? [...new Set(v.footballDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : DEFAULT_SETTINGS.footballDays,
 		weeklyFocusGoal: int(v.weeklyFocusGoal, 0, 10080) ?? DEFAULT_SETTINGS.weeklyFocusGoal,
@@ -769,6 +850,13 @@ function cleanSettings(value) {
 		ajuste2711: v.ajuste2711 === true ? true : void 0,
 		cierre2711: v.cierre2711 === true ? true : void 0,
 		planche2711: v.planche2711 === true ? true : void 0,
+		dominadas2811: v.dominadas2811 === true ? true : void 0,
+		rondas2811: v.rondas2811 === true ? true : void 0,
+		finanzasAviso: v.finanzasAviso === true ? true : void 0,
+		hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? {
+			day: v.hoyNo.day,
+			names: [...new Set(v.hoyNo.names.filter((n) => typeof n === "string" && n.length > 0 && n.length <= 80))].slice(0, 40)
+		} : void 0,
 		tablas: cleanTablas(v.tablas),
 		amigos: cleanAmigos(v.amigos),
 		aprobados: cleanAmigos(v.aprobados),
@@ -863,6 +951,21 @@ var ARRAYS = [
 		key: "meals",
 		collection: "meal",
 		clean: cleanMealRow
+	},
+	{
+		key: "cuentas",
+		collection: "cuenta",
+		clean: cleanCuentaRow
+	},
+	{
+		key: "movimientos",
+		collection: "movimiento",
+		clean: cleanMovimientoRow
+	},
+	{
+		key: "fijos",
+		collection: "fijo",
+		clean: cleanFijoRow
 	}
 ];
 var META = [
@@ -2332,8 +2435,8 @@ var PULL = [
 	[
 		"Dominadas",
 		"reps",
-		7,
-		{ rounds: 5 }
+		5,
+		{ rounds: 3 }
 	],
 	r("Curl de toalla superior", 15),
 	r("Curl de toalla inferior", 20),
@@ -2342,7 +2445,7 @@ var PULL = [
 		"Chin ups",
 		"reps",
 		7,
-		{ rounds: 5 }
+		{ rounds: 3 }
 	],
 	s("Colgarse de la barra", 30)
 ];
@@ -3075,7 +3178,17 @@ function planOf(data) {
 }
 function routineFor(data, day) {
 	const rt = planOf(data).week[weekIndex(day)];
-	return rt && rt.items.length ? ajustar(rt, ajusteDe(data, day)) : null;
+	if (!rt || !rt.items.length) return null;
+	const fuera = hoyNoDe(data, day);
+	const base = fuera.length ? {
+		...rt,
+		items: rt.items.filter((i) => !fuera.includes(i.name))
+	} : rt;
+	return base.items.length ? ajustar(base, ajusteDe(data, day)) : null;
+}
+function hoyNoDe(data, day) {
+	const h = data.settings.hoyNo;
+	return h && h.day === day ? h.names : [];
 }
 function trainedOn(data, day) {
 	return data.sets.some((x) => x.day === day);

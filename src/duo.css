@@ -1635,6 +1635,11 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-fin-pie { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); z-index: 2; display: grid; gap: 4px; margin: 0 -18px calc(-22px - env(safe-area-inset-bottom)); padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); background: var(--d-bg); border-top: 2px solid var(--d-line); }
 .d-fin-pie .d-btn:disabled { opacity: 1; background: var(--d-off); color: var(--d-off-ink); box-shadow: 0 4px 0 var(--d-off-lip); }
 .d-fin-borrar { color: var(--d-red) !important; justify-self: center; }
+.d-fin-pagar { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 2px solid var(--d-blue-edge); border-radius: 14px; background: var(--d-blue-light); color: var(--d-blue); font-size: 15px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; }
+.d-fin-lista li.con-link { display: flex; gap: 8px; }
+.d-fin-lista li.con-link > button { flex: 1; min-width: 0; }
+.d-fin-ir { flex: none; width: 56px; display: grid; place-items: center; border: 2px solid var(--d-line); border-radius: 18px; background: var(--d-surface); box-shadow: 0 3px 0 var(--d-line); color: var(--d-blue); }
+.d-fin-ir:active { transform: translateY(3px); box-shadow: none; }
 @media (max-width: 360px) {
   .d-fin-acciones .d-btn { font-size: 14px; }
   .d-fin-dos { grid-template-columns: 1fr; }

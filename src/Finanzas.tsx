@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { dateKey, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type Movimiento, type MovTipo } from './lib/model'
+import { dateKey, linkPago, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type Movimiento, type MovTipo } from './lib/model'
 import { activas, aCentavos, borrarMov, CATEGORIAS_GASTO, CATEGORIAS_INGRESO, confirmar, fijosMes, guardarCuenta, guardarFijo, guardarMov, mesCuenta, mesDe, mesMas, movimientosMes, nombreMes, pesos, porConfirmar, quitarCuenta, quitarFijo, resumenMes, saldoDe, TIPO_CUENTA, totales, type NuevoMov } from './lib/finanzas'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { Sheet } from './Sheet'
@@ -38,6 +38,10 @@ function montoTexto(c: number): string {
   return c ? (c / 100).toFixed(2).replace(/\.00$/, '') : ''
 }
 
+function Externo({ grande }: { grande?: boolean }) {
+  return <svg viewBox="0 0 24 24" width={grande ? 22 : 16} height={grande ? 22 : 16} aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+}
+
 function Flecha({ izq }: { izq?: boolean }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={izq ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
 }
@@ -53,6 +57,7 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
   const movs = movimientosMes(data, mes)
   const fijos = fijosMes(data, hoy)
   const pendientes = porConfirmar(data)
+  const linkDe = (fid?: string) => fid ? data.fijos.find(f => f.id === fid)?.link : undefined
   const rHoy = mes === mesDe(hoy) ? r : resumenMes(data, mesDe(hoy))
   const cuentaTxt = (m: Movimiento) => !m.cuenta ? 'Solo anotado' : `${nombreDe.get(m.cuenta) ?? '?'}${m.noDescuenta ? ' · sin descontar' : ''}`
   const cerrar = () => setAbierto(null)
@@ -100,6 +105,7 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
             <span className="d-fin-txt"><b>{m.nota ?? m.categoria}</b><small>{cuentaTxt(m)} · {diaTexto(m.day, hoy).toLowerCase()}</small></span>
             <strong>{pesos(m.monto)}</strong>
           </button>
+          {linkDe(m.fijo) && <a className="d-fin-pagar" href={linkDe(m.fijo)} target="_blank" rel="noopener noreferrer">Ir a pagar <Externo /></a>}
           <div className="d-fin-sino">
             <button type="button" className="d-btn white small" onClick={() => { haptic(8); commit(d => borrarMov(d, m.id)); onMessage(`${m.nota ?? 'Gasto'}: no se pagó ${mesDe(m.day) === mesDe(hoy) ? 'este mes' : `en ${nombreMes(mesDe(m.day)).split(' ')[0]}`}.`) }}>No lo pagué</button>
             <button type="button" className="d-btn green small" onClick={() => { haptic(10); commit(d => confirmar(d, m.id)) }}>Sí, lo pagué</button>
@@ -159,11 +165,11 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
       <div className="d-card">
         <div className="d-card-head"><h2>Gastos fijos</h2><button type="button" className="d-link" onClick={() => setAbierto({ que: 'fijo' })}>+ Agregar</button></div>
         {!fijos.length ? <p className="d-hint left">Renta, suscripciones, lo que pagas cada mes. Se anotan solos el día que tocan y te pregunta si los pagaste.</p>
-          : <ul className="d-fin-lista">{fijos.map(f => <li key={f.fijo.id}><button type="button" onClick={() => setAbierto({ que: 'fijo', fijo: f.fijo })}>
+          : <ul className="d-fin-lista">{fijos.map(f => <li key={f.fijo.id} className={f.fijo.link ? 'con-link' : ''}><button type="button" onClick={() => setAbierto({ que: 'fijo', fijo: f.fijo })}>
             <span className="d-fin-ava" style={pinta(colorCat(f.fijo.categoria))}>{inicial(f.fijo.nombre)}</span>
             <span className="d-fin-txt"><b>{f.fijo.nombre}</b><small>Día {f.fijo.dia} · {f.fijo.cuenta ? nombreDe.get(f.fijo.cuenta) ?? 'Cuenta borrada' : 'Sin cuenta'}</small></span>
             <strong className={f.anotado ? 'pagado' : f.saltado ? 'saltado' : ''}><small>{f.anotado ? '✓ Anotado' : f.saltado ? 'No se pagó' : `El ${Number(f.day.slice(8))}`}</small>{pesos(f.fijo.monto)}</strong>
-          </button></li>)}</ul>}
+          </button>{f.fijo.link && <a className="d-fin-ir" href={f.fijo.link} target="_blank" rel="noopener noreferrer" aria-label={`Ir a pagar ${f.fijo.nombre}`} title="Ir a pagar"><Externo grande /></a>}</li>)}</ul>}
       </div>
     </>}
 
@@ -256,16 +262,18 @@ function CuentaSheet({ data, tipo: tipo0, cuenta, onClose, onGuardar, onQuitar }
   </Sheet>
 }
 
-function FijoSheet({ data, fijo, onClose, onGuardar, onQuitar }: { data: AppData; fijo?: GastoFijo; onClose: () => void; onGuardar: (f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number }) => void; onQuitar?: () => void }) {
+function FijoSheet({ data, fijo, onClose, onGuardar, onQuitar }: { data: AppData; fijo?: GastoFijo; onClose: () => void; onGuardar: (f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number; link?: string }) => void; onQuitar?: () => void }) {
   const cuentas = activas(data)
   const [nombre, setNombre] = useState(fijo?.nombre ?? '')
   const [monto, setMonto] = useState(fijo ? montoTexto(fijo.monto) : '')
   const [cuenta, setCuenta] = useState(fijo ? fijo.cuenta : cuentas[0]?.id ?? '')
   const [categoria, setCategoria] = useState(fijo?.categoria ?? 'Suscripciones')
   const [dia, setDia] = useState(fijo ? String(fijo.dia) : '')
+  const [link, setLink] = useState(fijo?.link ?? '')
+  const linkMalo = !!link.trim() && !linkPago(link)
   const centavos = aCentavos(monto)
   const d = Number(dia)
-  const falta = !nombre.trim() ? 'Escribe qué es' : !centavos ? 'Escribe cuánto' : !(Number.isInteger(d) && d >= 1 && d <= 31) ? 'Elige el día (1 a 31)' : cuenta !== '' && !cuentas.some(c => c.id === cuenta) ? 'Elige la cuenta' : ''
+  const falta = !nombre.trim() ? 'Escribe qué es' : !centavos ? 'Escribe cuánto' : !(Number.isInteger(d) && d >= 1 && d <= 31) ? 'Elige el día (1 a 31)' : cuenta !== '' && !cuentas.some(c => c.id === cuenta) ? 'Elige la cuenta' : linkMalo ? 'Revisa el link' : ''
   return <Sheet title={fijo ? fijo.nombre : 'Nuevo gasto fijo'} onClose={onClose}>
     <label className="d-field"><span>¿Qué es?</span><input className="d-input" maxLength={60} placeholder="Ej. Renta, Netflix, gimnasio" value={nombre} onChange={e => setNombre(e.target.value)} /></label>
     <div className="d-fin-dos fijo">
@@ -275,8 +283,10 @@ function FijoSheet({ data, fijo, onClose, onGuardar, onQuitar }: { data: AppData
     <Chips label="¿Con qué se paga?" opciones={[...cuentas.map(c => [c.id, c.nombre] as [string, string]), ['', 'Sin cuenta']]} valor={cuenta} on={setCuenta} />
     <p className="d-hint left d-fin-nota">Se anota solo el día que toca y te pregunta si lo pagaste.</p>
     <Chips label="Categoría" opciones={CATEGORIAS_GASTO.map(c => [c, c] as [string, string])} valor={categoria} on={setCategoria} color={c => colorCat(c)} />
+    <label className="d-field"><span>Link para pagar (opcional)</span><input className="d-input" type="url" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={300} placeholder="Ej. la página de pago de tu banco o servicio" value={link} onChange={e => setLink(e.target.value)} /></label>
+    {linkMalo ? <p className="d-hint left red d-fin-nota">Ese link no parece válido. Debe ser una página segura (https).</p> : <p className="d-hint left d-fin-nota">Te sale un botón "Ir a pagar" que abre esa página.</p>}
     <Pie>
-      <button type="button" className="d-btn green wide" disabled={!!falta} onClick={() => { if (falta || !centavos) return; onGuardar({ nombre, monto: centavos, cuenta, categoria, dia: d }) }}>{falta || 'Guardar'}</button>
+      <button type="button" className="d-btn green wide" disabled={!!falta} onClick={() => { if (falta || !centavos) return; onGuardar({ nombre, monto: centavos, cuenta, categoria, dia: d, link: link.trim() || undefined }) }}>{falta || 'Guardar'}</button>
       {onQuitar && <button type="button" className="d-link d-fin-borrar" onClick={onQuitar}>Quitar gasto fijo</button>}
     </Pie>
   </Sheet>

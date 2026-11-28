@@ -3114,3 +3114,19 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.equal(L.VERSION_LEGAL, '2026-11-26', 'no obliga a todos a aceptar de nuevo')
   ok('finanzas conectada: menú, ajustes (apagada al inicio), consentimiento propio y aviso de privacidad')
 }
+{
+  const { linkPago } = moduleOf('model')
+  const F = moduleOf('finanzas')
+  assert.equal(linkPago('claude.ai/settings/billing'), 'https://claude.ai/settings/billing')
+  assert.equal(linkPago('https://pago.ejemplo.mx/x?a=1'), 'https://pago.ejemplo.mx/x?a=1')
+  for (const malo of ['http://inseguro.com', 'javascript:alert(1)', 'data:text/html,hola', 'localhost', '', 'no es link']) assert.equal(linkPago(malo), undefined, malo)
+  let d = normalizeData({ ...EMPTY_DATA })
+  d = F.guardarFijo(d, { nombre: 'Claude', monto: 100, cuenta: '', categoria: 'Suscripciones', dia: 12, link: 'claude.ai/settings/billing' }, undefined, 1)
+  assert.equal(d.fijos[0].link, 'https://claude.ai/settings/billing')
+  const sinLink = F.guardarFijo(d, { nombre: 'Claude', monto: 100, cuenta: '', categoria: 'Suscripciones', dia: 12 }, d.fijos[0].id)
+  assert.equal(sinLink.fijos[0].link, undefined, 'borrar el link lo quita')
+  assert.equal(normalizeData({ ...d, fijos: [{ ...d.fijos[0], link: 'javascript:alert(1)' }] }).fijos[0].link, undefined, 'un link peligroso que llegue de la nube se descarta')
+  const src = fs.readFileSync(path.join(__dirname, '../src/Finanzas.tsx'), 'utf8')
+  assert.ok((src.match(/rel="noopener noreferrer"/g) || []).length >= 2)
+  ok('gastos fijos con link para ir a pagar (solo https, se abre aparte)')
+}

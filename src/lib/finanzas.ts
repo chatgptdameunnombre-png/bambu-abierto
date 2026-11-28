@@ -1,4 +1,4 @@
-import { dateKey, makeId, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type Movimiento, type MovTipo } from './model'
+import { dateKey, linkPago, makeId, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type Movimiento, type MovTipo } from './model'
 
 export const CATEGORIAS_GASTO = ['Comida', 'Súper', 'Transporte', 'Casa y servicios', 'Suscripciones', 'Salud', 'Salidas', 'Compras', 'Negocio', 'Otros'] as const
 export const CATEGORIAS_INGRESO = ['Clientes', 'Ventas', 'Regalo', 'Otros'] as const
@@ -183,11 +183,11 @@ export function quitarCuenta(data: AppData, id: string): AppData {
     : { ...data, cuentas: data.cuentas.filter(c => c.id !== id) }
 }
 
-export function guardarFijo(data: AppData, f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number }, id?: string, ahora = Date.now()): AppData {
+export function guardarFijo(data: AppData, f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number; link?: string }, id?: string, ahora = Date.now()): AppData {
   const nombre = f.nombre.trim().slice(0, 60)
   if (!nombre || f.monto <= 0 || f.monto > MAX || f.dia < 1 || f.dia > 31 || (f.cuenta !== '' && !data.cuentas.some(c => c.id === f.cuenta))) return data
   const previo = id ? data.fijos.find(x => x.id === id) : undefined
-  const fila: GastoFijo = { id: previo?.id ?? makeId(), nombre, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria || 'Otros', dia: Math.round(f.dia), at: previo?.at ?? ahora, ...(previo?.saltar ? { saltar: previo.saltar } : {}) }
+  const fila: GastoFijo = { id: previo?.id ?? makeId(), nombre, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria || 'Otros', dia: Math.round(f.dia), at: previo?.at ?? ahora, ...(previo?.saltar ? { saltar: previo.saltar } : {}), ...(linkPago(f.link) ? { link: linkPago(f.link) } : {}) }
   return { ...data, fijos: previo ? data.fijos.map(x => x.id === previo.id ? fila : x) : [...data.fijos, fila] }
 }
 export function quitarFijo(data: AppData, id: string): AppData {

@@ -133,7 +133,7 @@ export type CuentaTipo = 'efectivo' | 'debito' | 'credito' | 'ahorro'
 export type Cuenta = { id: string; nombre: string; tipo: CuentaTipo; inicial: number; orden: number; at: number; archivada?: boolean; sinSaldo?: boolean }
 export type MovTipo = 'gasto' | 'ingreso' | 'mover'
 export type Movimiento = { id: string; tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; at: number; fijo?: string; noDescuenta?: boolean; porConfirmar?: boolean }
-export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number; saltar?: string[] }
+export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number; saltar?: string[]; link?: string }
 export type AppData = {
   version: 2; schemaRevision: 3; profile: Profile; settings: Settings
   habits: Record<string, string[]>
@@ -355,6 +355,11 @@ function cleanMealItem(value: unknown): MealItem | null {
   const group = GROUPS.includes(value.group as FoodGroup) ? value.group as FoodGroup : 'platillo'
   return compact({ name, qty, unit: cleanText(value.unit, 30) || 'porción', kcal: Math.round(kcal), protein: Math.round(protein * 10) / 10, group, foodId: cleanText(value.foodId, 60) || undefined }) as MealItem
 }
+export function linkPago(value: unknown): string | undefined {
+  const texto = cleanText(value, 300)
+  if (!texto) return undefined
+  try { const u = new URL(/^https?:\/\//i.test(texto) ? texto : `https://${texto}`); return u.protocol === 'https:' && u.hostname.includes('.') ? u.href : undefined } catch { return undefined }
+}
 const TIPOS_CUENTA: CuentaTipo[] = ['efectivo', 'debito', 'credito', 'ahorro']
 const MAX_CENTAVOS = 10_000_000_000
 function centavos(value: unknown, min: number): number | undefined {
@@ -378,7 +383,7 @@ export function cleanFijoRow(value: Rec): GastoFijo | null {
   const id = idOf(value), nombre = cleanText(value.nombre, 60), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1), dia = int(value.dia, 1, 31)
   if (!id || !nombre || monto === undefined || dia === undefined) return null
   const saltar = Array.isArray(value.saltar) ? [...new Set(value.saltar.filter((m): m is string => typeof m === 'string' && /^\d{4}-\d{2}$/.test(m)))].sort().slice(-36) : []
-  return compact({ id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0, saltar: saltar.length ? saltar : undefined }) as GastoFijo
+  return compact({ id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0, saltar: saltar.length ? saltar : undefined, link: linkPago(value.link) }) as GastoFijo
 }
 export function cleanMealRow(value: Rec): Meal | null {
   const id = idOf(value)

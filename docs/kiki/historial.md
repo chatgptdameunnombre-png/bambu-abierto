@@ -55,6 +55,7 @@ Commits del sitio donde se publicó cada cambio.
 | `03ef760` (27-nov, noche) | Martes y viernes: el puente de glúteo a una pierna pasa a puente de glúteo sostenido 30 s y se agrega superman 20 s (espalda baja). Abdomen sin cambios. Revisado por Kiki en su hoja antes de publicar. |
 | `34b0dd3` (27-nov, noche) | Habilidades, revisado por Kiki en su hoja: lunes y jueves empiezan con ranita (5 series), tuck planche (5) y pike push ups (4), alternados; práctica de handstand 5 min el resto de los días (también domingo); ranita 3 series el sábado (nunca dos días seguidos); negativas de handstand a ranita lunes y jueves; compresión sentado y estiramiento pancake y pike martes y viernes. Los ejercicios "antes del circuito" ahora se alternan por serie. |
 | `ba22258` (28-nov) | Arreglo: los cambios de rutina del 26 y 27-nov no le llegaban a la cuenta de Kiki porque la app no la reconocía. Ya la reconoce y al abrir aplica todo en orden; su semana quedó igual a la que aprobó en su hoja. |
+| `471ec8d` (28-nov) | Práctica de handstand por intentos: un solo Empezar y el reloj alterna 30 s arriba (azul) y 30 s de descanso (amarillo), 5 veces, con sonido y vibración en cada cambio. "¿Cómo se hace?" en la rutina abre una guía corta de cada habilidad (handstand, ranita, planche, pike, front y back lever, muscle up, L sit, compresión y estiramiento). |
 
 ## Decisiones de Kiki
 

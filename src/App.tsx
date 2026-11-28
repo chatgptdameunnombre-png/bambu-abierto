@@ -63,7 +63,7 @@ const BOOT_STRETCH: StretchWhen | null = (() => {
   return v === 'noche' || v === 'manana' ? v : stretchSlot() ?? 'noche'
 })()
 /** Huella (SHA-256) de la cuenta de Kiki: sus ajustes personales de rutina solo se aplican a él. */
-const CUENTA_KIKI = 'c0170f1e0c878c53021befe41219e0910656e5e0b8807e90f0eb951edec2060b'
+const CUENTA_KIKI = '0373f7819c62a1edd12ad43729b85611d3264560685f9e0b931d13ccd235cb76'
 function useEsCuenta(uid: string | undefined, huella: string): boolean {
   const [es, setEs] = useState(false)
   useEffect(() => {

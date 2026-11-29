@@ -522,7 +522,7 @@ export default function App() {
       const r = bedAction(d, dateKey(), clockOf(now))
       commit(x => bedAction(x, dateKey(), clockOf(now)).next)
       if (r.next === d) message(`${r.title}. ${r.text}`)
-      else { rewardSound(true); celebrate({ kind: 'achievement', title: r.title, text: `${r.text} +${XP.habit} XP`, image: 'img/tallo-cheer.webp' }) }
+      else { rewardSound(true); celebrate({ kind: 'achievement', title: r.title, text: `${r.text} +${XP.habit} XP`, image: 'img/tallo/festeja.webp' }) }
       go('Hoy')
     } else if (action.tag === 'focus') {
       go('Tareas')
@@ -534,7 +534,7 @@ export default function App() {
       else {
         commit(x => ({ ...x, habits: { ...x.habits, [day]: [...(x.habits[day] ?? []), habit.id] } }))
         rewardSound(true)
-        celebrate({ kind: 'achievement', title: `¡${habit.label}!`, text: `Marcado con tu etiqueta. +${XP.habit} XP`, image: 'img/tallo-cheer.webp' })
+        celebrate({ kind: 'achievement', title: `¡${habit.label}!`, text: `Marcado con tu etiqueta. +${XP.habit} XP`, image: 'img/tallo/festeja.webp' })
       }
       go('Hoy')
     } else if (action.tag === 'night') {

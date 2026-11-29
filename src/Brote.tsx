@@ -7,6 +7,10 @@ import { haptic } from './lib/haptic'
 
 const NOMBRE: Record<Mood, string> = { feliz: 'contento', orgulloso: 'orgulloso', sueno: 'con sueño', animo: 'animándote', calma: 'tranquilo', susto: 'sorprendido', sinSenal: 'buscando señal' }
 let vivos = 0
+/** Mientras haya un personaje en pantalla, la página escucha el mouse o el giro del teléfono una sola vez. */
+export function useGiro() {
+  useEffect(() => { vivos++; if (vivos === 1) prenderGiro(); return () => { vivos--; if (!vivos) { quitar?.(); quitar = null } } }, [])
+}
 let quitar: (() => void) | null = null
 function prenderGiro() {
   if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
@@ -21,7 +25,7 @@ function prenderGiro() {
   window.addEventListener('deviceorientation', movimiento, { passive: true })
   quitar = () => { window.removeEventListener('pointermove', puntero); window.removeEventListener('deviceorientation', movimiento); if (cuadro) cancelAnimationFrame(cuadro); raiz.style.removeProperty('--b-tx'); raiz.style.removeProperty('--b-ty') }
 }
-function pedirMovimiento() {
+export function pedirMovimiento() {
   const D = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent
   if (typeof D?.requestPermission !== 'function') return
   try { if (localStorage.getItem('bambu.brote.mov')) return; localStorage.setItem('bambu.brote.mov', '1') } catch { return }
@@ -50,7 +54,7 @@ const CLASE: Record<Clave, string> = { brote: 'bv-brote', cola: 'bv-cola1', izq:
 export function BroteArt({ mood, size = 120, salta = true }: { mood: Mood; size?: number; look?: Look; salta?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [brinco, setBrinco] = useState(0)
-  useEffect(() => { vivos++; if (vivos === 1) prenderGiro(); return () => { vivos--; if (!vivos) { quitar?.(); quitar = null } } }, [])
+  useGiro()
   useEffect(() => { if (!brinco) return; const t = window.setTimeout(() => setBrinco(0), 700); return () => window.clearTimeout(t) }, [brinco])
   const nombre = IMAGEN[mood], capa = CAPAS[nombre]
   const pieza = (k: Clave) => { const pz = capa[k]; if (!pz) return null; const g = <g key={k} className={CLASE[k]} style={origen(pz.o)}><image href={`img/brote/${nombre}-${k}.webp`} x={pz.x} y={pz.y} width={pz.w} height={pz.h} /></g>; return k === 'brote' ? <g key={k} className="bv-fondo">{g}</g> : g }

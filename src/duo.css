@@ -1813,3 +1813,14 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 @keyframes bv-salto { 0% { transform: none; } 20% { transform: translateY(8px) scale(1.02, .975); } 48% { transform: translateY(-66px) scale(.995, 1.015); } 72% { transform: translateY(0) scale(1.015, .985); } 86% { transform: translateY(-8px); } 100% { transform: none; } }
 @keyframes bv-sombra-salto { 0%, 100% { transform: scale(1); opacity: .26; } 48% { transform: scale(.7); opacity: .14; } 72% { transform: scale(1.05); opacity: .28; } }
 @media (prefers-reduced-motion: reduce) { .brote-v, .brote-v svg, .brote-v svg *, .brote-v .bv-fondo { animation: none !important; transition: none !important; } .brote-v { transform: none; } .brote-v .bv-parpado { transform: scaleY(0); } }
+.tallo-v .bv-respira, .tallo-v .bv-todo { transform-origin: 300px 595px; }
+.tallo-v.pose-flex .bv-agita-i { animation: tv-bombea 1.5s ease-in-out infinite; } .tallo-v.pose-flex .bv-agita-d { animation: tv-bombea-d 1.5s ease-in-out infinite; }
+.tallo-v.pose-festeja .bv-agita-i { animation: tv-festeja .9s ease-in-out infinite; } .tallo-v.pose-festeja .bv-agita-d { animation: tv-festeja-d .9s ease-in-out .15s infinite; }
+.tallo-v.pose-silbato .bv-agita-d { animation: tv-senala 1.2s ease-in-out infinite; }
+.tallo-v.pose-ok .bv-agita-i { animation: tv-pulgar 1.4s ease-in-out infinite; }
+@keyframes tv-bombea { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(2deg); } }
+@keyframes tv-bombea-d { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-2deg); } }
+@keyframes tv-festeja { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-4deg); } }
+@keyframes tv-festeja-d { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+@keyframes tv-senala { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-3deg); } }
+@keyframes tv-pulgar { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }

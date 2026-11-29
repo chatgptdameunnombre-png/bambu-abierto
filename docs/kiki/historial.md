@@ -68,6 +68,8 @@ Commits del sitio donde se publicó cada cambio.
 | `448a526` (28-nov) | De vuelta como estaba: engrane arriba y tamaño de antes; Ajustes fuera de ☰ Más. |
 | `4a31aca` (28-nov) | Comida al estilo de las apps de calorías: semana arriba para ver y llenar días pasados, anillos con lo que te queda, total por tiempo, estadísticas de 7 días, gráfica de 7 o 30 días y qué grupos comes más. Finanzas: me deben y debo (pagos en partes, aviso el día de cobrar o pagar), presupuesto por categoría (cuidado desde 80%, rojo al pasarte) e ingresos fijos que preguntan si te llegaron. |
 | `658b353` (28-nov) | Avisos: las fechas de fijos y cobros se vuelven a mandar una vez al día, y prender o cambiar la hora de los avisos ya no las borra (las de gastos fijos habían quedado vacías). |
+| `76c0cae` (29-nov) | Brote nuevo: el de ChatGPT (forma y bandita de Gael con acabado 3D limpio) en capas que se mueven aparte como en Duolingo: el brotecito se mece, las puntas de la bandita ondean, los brazos se mueven, parpadea, respira con su sombra, se inclina con el teléfono y brinca al tocarlo. 35% más grande en toda la app; despertar más suave. |
+| `2a20b6d` (29-nov) | La pantalla de cargando usa el Brote nuevo animado. |
 
 ## Decisiones de Kiki
 

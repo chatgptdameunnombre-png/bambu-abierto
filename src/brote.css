@@ -28,9 +28,9 @@
 .live-bamboo.sway .bamboo-body { transform-origin: 45px 162px; animation: sway 3.6s ease-in-out infinite; }
 @keyframes sway { 50% { transform: rotate(2.2deg); } 0%, 100% { transform: rotate(-2.2deg); } }
 @media (max-width: 520px) {
-  .brote-card { grid-template-columns: 96px 1fr; grid-template-areas: 'art bubble' 'bamboo bubble'; align-items: center; }
+  .brote-card { grid-template-columns: 130px 1fr; grid-template-areas: 'art bubble' 'bamboo bubble'; align-items: center; }
   .brote-btn { grid-area: art; } .bubble { grid-area: bubble; } .bamboo-week { grid-area: bamboo; }
-  .brote-btn .brote-art { width: 96px; height: 96px; }
+  .brote-btn .brote-art { width: 130px; height: 130px; }
   .bamboo-week .live-bamboo { width: 46px; height: 90px; }
   .bamboo-week small { max-width: 96px; }
 }

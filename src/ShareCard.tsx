@@ -39,7 +39,7 @@ export async function weekCard(r: WeekReport, name: string, cells: { label: stri
   ctx.fillStyle = C.accent; ctx.font = `650 64px ${display}`; ctx.fillText('bambú', 80, 130)
   ctx.fillStyle = C.ink; ctx.font = `620 82px ${display}`
   let y = wrap(ctx, name ? `La semana de ${name}` : 'Mi semana', 80, 270, 700, 92)
-  try { const b = await image('brote.svg'); ctx.drawImage(b, W - 300, 150, 230, 230) } catch { /* sin Brote la tarjeta sirve igual */ }
+  try { const b = await image('img/brote/orgulloso-completo.webp'); ctx.drawImage(b, W - 300, 150, 230, 230) } catch { /* sin Brote la tarjeta sirve igual */ }
   y = Math.max(y + 20, 420)
   const cw = (W - 160 - 30) / 2, ch = 210
   cells.slice(0, 4).forEach((c, i) => {

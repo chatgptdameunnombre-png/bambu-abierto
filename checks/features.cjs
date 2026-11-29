@@ -3496,3 +3496,25 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.ok(/fields: toFields\(\{ sub, hora, zona, \.\.\.e \}\) \}, updateMask: \{ fieldPaths: \['sub', 'hora', 'zona', 'ultimo', 'hecho', 'racha'\] \}/.test(fb), 'prender los avisos ya no borra fijos, cobros, pagos ni el pase')
   ok('avisos de cobro y pago al teléfono (solo fechas, aparte de los fijos), aviso de privacidad al día y comida que se puede llenar en días pasados')
 }
+{
+  const src = fs.readFileSync(path.join(__dirname, '../src/Brote.tsx'), 'utf8')
+  const mapa = src.slice(src.indexOf('const IMAGEN'), src.indexOf('\n', src.indexOf('const IMAGEN')))
+  for (const m of ['feliz', 'orgulloso', 'sueno', 'animo', 'calma', 'susto']) {
+    assert.ok(new RegExp(`\\b${m}: '${m}'`).test(mapa), `cara propia para ${m}`)
+    assert.ok(fs.existsSync(path.join(__dirname, '../public/img/brote', m + '.webp')), `existe img/brote/${m}.webp`)
+    const fila = src.split('\n').find(l => l.startsWith(`  ${m}: { brote: { x: `))
+    assert.ok(fila, `${m} tiene su brote en capa aparte`)
+    for (const k of ['brote', 'cola', 'izq', 'der']) if (fila.includes(`${k}: { x: `)) assert.ok(fs.existsSync(path.join(__dirname, '../public/img/brote', `${m}-${k}.webp`)), `existe img/brote/${m}-${k}.webp`)
+  }
+  assert.ok(/sinSenal: 'susto'/.test(mapa), 'sin señal usa la cara de asustado')
+  assert.ok(src.indexOf("{pieza('cola')}{pieza('izq')}{pieza('der')}{pieza('brote')}") < src.indexOf('<image href={`img/brote/${nombre}.webp`}'), 'las piezas van detrás del cuerpo: el cuerpo y el nudo nunca se recortan')
+  assert.ok(fs.readFileSync(path.join(__dirname, '../src/Onboarding.tsx'), 'utf8').includes('salta={false}'), 'al despertarlo no brinca dos veces')
+  assert.ok(/const GRANDE = 1\.35/.test(src) && src.includes("'--b-size': `${Math.round(size * GRANDE)}px`"), 'Brote más grande en todos lados')
+  for (const clase of ['bv-brote', 'bv-cola1', 'bv-agita-i', 'bv-agita-d', 'bv-parpado', 'bv-respira', 'bv-sombra']) assert.ok(src.includes(clase), `capa ${clase}`)
+  const css = fs.readFileSync(path.join(__dirname, '../src/duo.css'), 'utf8')
+  for (const k of ['bv-parpado', 'bv-mece', 'bv-cola', 'bv-agita', 'bv-respira', 'bv-salto']) assert.ok(css.includes(`@keyframes ${k}`), `animación ${k}`)
+  assert.ok(/prefers-reduced-motion: reduce\) \{ \.brote-v/.test(css), 'quieto si el teléfono pide menos movimiento')
+  assert.ok(fs.existsSync(path.join(__dirname, '../public/img/brote/orgulloso-completo.webp')), 'la tarjeta para compartir usa a Brote completo')
+  for (const f of ['feliz', 'animo', 'orgulloso', 'sueno']) assert.ok(fs.existsSync(path.join(__dirname, '../public/widget', `brote-${f}.png`)))
+  ok('Brote de ChatGPT tal cual en capas (como Duolingo): brote, bandita y brazos se mueven aparte, parpadea, respira, 35% más grande y quieto con menos movimiento')
+}

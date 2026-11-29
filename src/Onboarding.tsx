@@ -72,8 +72,8 @@ export function Onboarding({ initialName, onComplete }: Props) {
     haptic([20, 30, 60])
     const art = (e?.currentTarget as Element | undefined)?.querySelector?.('.brote-art') ?? document.querySelector('.ob-mascot')
     setAnim('despierta')
-    setMood('susto')
-    window.setTimeout(() => { burst(art, 18); setMood('feliz') }, 650)
+    window.setTimeout(() => setMood('feliz'), 380)
+    window.setTimeout(() => burst(art, 18), 760)
     window.setTimeout(() => setAnim(''), 1500)
   }
   const habits = (): HabitDef[] => [
@@ -120,7 +120,7 @@ export function Onboarding({ initialName, onComplete }: Props) {
 
   if (step === 'wake') return <main className={`ob ob-wake ${despierto ? 'awake' : 'asleep'}`} onClick={despierto ? undefined : wake}>
     <Cielo />
-    <button type="button" className={`ob-mascot ${anim}`} onClick={wake} aria-label={despierto ? 'Brote despierto' : 'Despertar a Brote'}><BroteArt mood={mood} size={176} /></button>
+    <button type="button" className={`ob-mascot ${anim}`} onClick={wake} aria-label={despierto ? 'Brote despierto' : 'Despertar a Brote'}><BroteArt mood={mood} size={176} salta={false} /></button>
     {!despierto ? <>
       <h1 className="ob-title">Toca para despertar</h1>
       <span className="ob-tap" aria-hidden="true" />

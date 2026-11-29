@@ -1,50 +1,75 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import type { AppData } from './lib/model'
 import { broteSays, type Mood } from './lib/brote'
 import type { Look } from './lib/companion'
 import { game } from './lib/gamification'
 import { haptic } from './lib/haptic'
 
-const INK = '#151515'
-const RAYO = '#cde86a'
-/** Brote: un tramo de bambú con su brote de dos hojas en la cabeza y hojas como brazos. Cara y brazos cambian con el ánimo. */
-export function BroteArt({ mood, size = 120, look = 'base' }: { mood: Mood; size?: number; look?: Look }) {
+const NOMBRE: Record<Mood, string> = { feliz: 'contento', orgulloso: 'orgulloso', sueno: 'con sueño', animo: 'animándote', calma: 'tranquilo', susto: 'sorprendido', sinSenal: 'buscando señal' }
+let vivos = 0
+let quitar: (() => void) | null = null
+function prenderGiro() {
+  if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  const raiz = document.documentElement
+  let x = 0, y = 0, cuadro = 0
+  const pinta = () => { cuadro = 0; raiz.style.setProperty('--b-tx', x.toFixed(3)); raiz.style.setProperty('--b-ty', y.toFixed(3)) }
+  const pide = () => { if (!cuadro) cuadro = requestAnimationFrame(pinta) }
+  const lim = (v: number) => Math.max(-1, Math.min(1, v))
+  const puntero = (e: PointerEvent) => { x = lim((e.clientX / window.innerWidth) * 2 - 1); y = lim((e.clientY / window.innerHeight) * 2 - 1); pide() }
+  const movimiento = (e: DeviceOrientationEvent) => { if (e.gamma == null || e.beta == null) return; x = lim(e.gamma / 25); y = lim((e.beta - 40) / 25); pide() }
+  window.addEventListener('pointermove', puntero, { passive: true })
+  window.addEventListener('deviceorientation', movimiento, { passive: true })
+  quitar = () => { window.removeEventListener('pointermove', puntero); window.removeEventListener('deviceorientation', movimiento); if (cuadro) cancelAnimationFrame(cuadro); raiz.style.removeProperty('--b-tx'); raiz.style.removeProperty('--b-ty') }
+}
+function pedirMovimiento() {
+  const D = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent
+  if (typeof D?.requestPermission !== 'function') return
+  try { if (localStorage.getItem('bambu.brote.mov')) return; localStorage.setItem('bambu.brote.mov', '1') } catch { return }
+  void D.requestPermission().catch(() => undefined)
+}
+
+type Pieza = { x: number; y: number; w: number; h: number; o: [number, number] }
+type Ojo = { cx: number; cy: number; rx: number; ry: number; a: string; b: string }
+type Capa = { brote: Pieza; cola?: Pieza; izq?: Pieza; der?: Pieza; ojos?: Ojo[] }
+type Imagen = 'feliz' | 'orgulloso' | 'sueno' | 'animo' | 'calma' | 'susto'
+const IMAGEN: Record<Mood, Imagen> = { feliz: 'feliz', orgulloso: 'orgulloso', sueno: 'sueno', animo: 'animo', calma: 'calma', susto: 'susto', sinSenal: 'susto' }
+const CAPAS: Record<Imagen, Capa> = {
+  feliz: { brote: { x: 217, y: 26, w: 199, h: 127, o: [312, 150] }, cola: { x: 132, y: 192, w: 94, h: 112, o: [213, 229] }, izq: { x: 141, y: 286, w: 72, h: 119, o: [209, 392] }, der: { x: 420, y: 283, w: 61, h: 118, o: [422, 392] }, ojos: [{ cx: 268.5, cy: 305.5, rx: 22, ry: 25, a: '#82f496', b: '#6aee8a' }, { cx: 360, cy: 303, rx: 21.5, ry: 24.5, a: '#56e57c', b: '#2dc153' }] },
+  orgulloso: { brote: { x: 201, y: 28, w: 191, h: 125, o: [295, 150] }, izq: { x: 132, y: 294, w: 80, h: 115, o: [208, 398] }, der: { x: 414, y: 278, w: 69, h: 122, o: [415, 398] } },
+  sueno: { brote: { x: 212, y: 31, w: 194, h: 122, o: [308, 150] }, cola: { x: 122, y: 190, w: 104, h: 119, o: [209, 229] } },
+  animo: { brote: { x: 238, y: 21, w: 214, h: 122, o: [338, 140] }, cola: { x: 143, y: 165, w: 101, h: 107, o: [229, 206] }, izq: { x: 135, y: 264, w: 82, h: 116, o: [209, 368] }, der: { x: 396, y: 330, w: 75, h: 131, o: [404, 398] }, ojos: [{ cx: 284, cy: 283, rx: 21.5, ry: 24.5, a: '#80f497', b: '#68ee89' }, { cx: 378, cy: 294, rx: 20.5, ry: 24.5, a: '#50e378', b: '#2ec255' }] },
+  calma: { brote: { x: 213, y: 17, w: 205, h: 126, o: [318, 138] }, cola: { x: 136, y: 175, w: 94, h: 114, o: [214, 206] }, izq: { x: 156, y: 340, w: 80, h: 171, o: [220, 360] }, der: { x: 403, y: 340, w: 75, h: 167, o: [406, 360] } },
+  susto: { brote: { x: 224, y: 23, w: 190, h: 130, o: [315, 150] }, cola: { x: 145, y: 180, w: 103, h: 113, o: [230, 214] }, ojos: [{ cx: 284, cy: 312.5, rx: 20.5, ry: 25, a: '#76f18d', b: '#6eef8f' }, { cx: 372.5, cy: 311.5, rx: 20, ry: 25, a: '#58e57f', b: '#30c857' }] },
+}
+const GRANDE = 1.35
+const origen = (o: [number, number]) => ({ transformOrigin: `${o[0]}px ${o[1]}px` })
+type Clave = 'brote' | 'cola' | 'izq' | 'der'
+const CLASE: Record<Clave, string> = { brote: 'bv-brote', cola: 'bv-cola1', izq: 'bv-agita-i', der: 'bv-agita-d' }
+
+/** Brote de ChatGPT tal cual, en capas (como Duolingo). Cada pieza (brote, puntas de la bandita, brazos) es su propia imagen y va detrás del cuerpo, así el cuerpo y el nudo siempre quedan enteros. Parpadea, respira con su sombra, se inclina con el teléfono y brinca al tocarlo. */
+export function BroteArt({ mood, size = 120, salta = true }: { mood: Mood; size?: number; look?: Look; salta?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const sleepy = mood === 'sueno', proud = mood === 'orgulloso', scared = mood === 'susto' || mood === 'sinSenal', up = proud || mood === 'animo' || mood === 'susto'
-  const cachetes = <><ellipse cx="61" cy="84" rx="6" ry="4" fill="#f2937f" opacity={sleepy ? '.35' : '.7'} /><ellipse cx="99" cy="84" rx="6" ry="4" fill="#f2937f" opacity={sleepy ? '.35' : '.7'} /></>
-  const ojos = (rx: number, ry: number) => <g className="brote-eyes"><ellipse cx="66" cy="74" rx={rx} ry={ry} fill={INK} /><ellipse cx="94" cy="74" rx={rx} ry={ry} fill={INK} /><circle cx="64.4" cy="71.2" r="1.9" fill="#fff" /><circle cx="92.4" cy="71.2" r="1.9" fill="#fff" /></g>
-  const risa = <><path d="M71 84q9 12 18 0Z" fill={INK} /><ellipse cx="80" cy="88.6" rx="4.2" ry="2.3" fill="#ef6b5e" /></>
-  const rayos = (lado: 'ambos' | 'der') => <g stroke={RAYO} strokeWidth="3.5" strokeLinecap="round">{lado === 'ambos' && <path d="M36 40l7 6M32 54l9 1" />}<path d="M124 40l-7 6M128 54l-9 1" /></g>
-  return <svg className={`brote-art mood-${mood}`} viewBox="0 0 160 160" width={size} height={size} fill="none" role="img" aria-label={`Brote, ${mood === 'sueno' ? 'con sueño' : mood === 'orgulloso' ? 'orgulloso' : mood === 'calma' ? 'tranquilo' : mood === 'animo' ? 'animándote' : mood === 'susto' ? 'sorprendido' : mood === 'sinSenal' ? 'buscando señal' : 'contento'}`}>
-    <defs>
-      <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#8beaa6" /><stop offset=".38" stopColor="#62dc8a" /><stop offset="1" stopColor="#34b463" /></linearGradient>
-      <linearGradient id={`b${id}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#5cd585" /><stop offset="1" stopColor="#2d9e57" /></linearGradient>
-      <radialGradient id={`l${id}`} cx=".3" cy=".18" r=".6"><stop offset="0" stopColor="#fff" stopOpacity=".35" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
-      <clipPath id={`c${id}`}><rect x="52" y="36" width="56" height="102" rx="26" /></clipPath>
-    </defs>
-    <ellipse cx="80" cy="150" rx="27" ry="4" fill="#000" opacity=".22" />
-    <path d="M63 136h12v10a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3ZM85 136h12v10a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3Z" fill="#2b6b3c" />
-    <g className="brote-arms" fill={`url(#b${id})`}>{up ? <><path d="M54 82C42 72 36 60 36 46c10 6 18 18 20 30Z" /><path d="M106 82c12-10 18-22 18-36-10 6-18 18-20 30Z" /></> : <><path d="M54 78c-14 4-22 16-22 28 12-4 22-14 24-20Z" /><path d="M106 78c14 4 22 16 22 28-12-4-22-14-24-20Z" /></>}</g>
-    <g className="brote-leaves"><path d="M80 38V22" stroke="#3fbf63" strokeWidth="4.5" strokeLinecap="round" /><path d="M79 25C71 24 62 18 60 8c9 0 17 6 19 17Z" fill="#5fd981" />{sleepy ? <path d="M81 24c7-6 16-6 20 0 2 4-1 8-4 7" stroke="#2fb860" strokeWidth="4" strokeLinecap="round" fill="#2fb860" /> : <path d="M81 23c3-10 12-16 22-15-2 10-11 16-22 15Z" fill="#2fb860" />}</g>
-    <rect x="52" y="36" width="56" height="102" rx="26" fill={`url(#g${id})`} />
-    <g clipPath={`url(#c${id})`}><rect x="52" y="36" width="56" height="70" fill={`url(#l${id})`} /><rect x="58" y="46" width="8" height="78" rx="4" fill="#b6f2c6" opacity=".5" /><rect x="48" y="114" width="64" height="9" fill="#24934d" /><rect x="48" y="123" width="64" height="20" fill={`url(#b${id})`} /><rect x="99" y="40" width="9" height="96" fill="#1f8a47" opacity=".18" /></g>
-    {scared ? <>{ojos(5.6, 7.2)}<ellipse cx="80" cy="90" rx="4.6" ry="5.6" fill={INK} /><ellipse cx="80" cy="92.5" rx="2.8" ry="1.6" fill="#ef6b5e" />{cachetes}
-      {mood === 'susto' ? <g className="brote-bang">{rayos('der')}</g>
-        : <g className="brote-wifi" stroke="#7fe0a3" strokeWidth="4" strokeLinecap="round" fill="none"><path d="M122 40a12 12 0 0 1 17 0" /><path d="M116 33a21 21 0 0 1 29 0" opacity=".45" /><circle cx="130.5" cy="47" r="3" fill="#7fe0a3" stroke="none" /></g>}</>
-      : sleepy ? <><path d="M60 73q6 6 12 0M88 73q6 6 12 0" stroke={INK} strokeWidth="3.2" strokeLinecap="round" /><ellipse cx="80" cy="88" rx="3.2" ry="3.8" fill="#b4413c" />{cachetes}
-      <g className="brote-z" fill="#7fe0a3" fontFamily="Nunito, system-ui, sans-serif" fontWeight="900"><text x="114" y="46" fontSize="14">z</text><text x="124" y="34" fontSize="18">z</text><text x="136" y="20" fontSize="22">z</text></g></>
-      : proud ? <><path d="M60 76q6-7 12 0M88 76q6-7 12 0" stroke={INK} strokeWidth="3.2" strokeLinecap="round" />{risa}{cachetes}<g className="brote-spark">{rayos('ambos')}</g></>
-        : mood === 'calma' ? <><path d="M60 75q6-6 12 0M88 75q6-6 12 0" stroke={INK} strokeWidth="3.2" strokeLinecap="round" /><path d="M75 85q5 4 10 0" stroke={INK} strokeWidth="3" strokeLinecap="round" />{cachetes}</>
-          : <>{ojos(5.6, 7)}
-            {mood === 'animo' ? <><path d="M58 62l11 5M102 62l-11 5" stroke={INK} strokeWidth="3.4" strokeLinecap="round" /><path d="M75 86q5 4 10 0" stroke={INK} strokeWidth="3.2" strokeLinecap="round" /><path d="m128 34 2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5Z" fill={RAYO} className="brote-spark" /></> : <>{risa}{rayos('der')}</>}
-            {cachetes}</>}
-    {look === 'lector' && <g className="acc"><circle cx="66" cy="74" r="10.5" stroke={INK} strokeWidth="3" fill="#ffffff22" /><circle cx="94" cy="74" r="10.5" stroke={INK} strokeWidth="3" fill="#ffffff22" /><path d="M76.5 74h7" stroke={INK} strokeWidth="3" /><rect x="106" y="98" width="30" height="22" rx="3" fill="#f6c443" stroke={INK} strokeWidth="2.5" /><path d="M121 98v22" stroke={INK} strokeWidth="2.5" /></g>}
-    {look === 'tareas' && <g className="acc"><path d="M52 56h56" stroke="#f6c443" strokeWidth="8" strokeLinecap="round" /><path d="M108 56l10 8m-10-8 9-9" stroke="#f6c443" strokeWidth="5" strokeLinecap="round" /></g>}
-    {look === 'habitos' && <g className="acc"><circle cx="80" cy="102" r="10" fill="#f6c443" stroke={INK} strokeWidth="2.5" /><path d="m75 102 3.5 3.5 7-8" stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></g>}
-    {look === 'noche' && <g className="acc"><path d="M52 48C58 12 94 2 120 18c-4 14-12 24-18 30Z" fill="#35527a" /><path d="M52 48h56" stroke="#e8eef8" strokeWidth="6" strokeLinecap="round" /><circle cx="122" cy="18" r="7" fill="#f6c443" /></g>}
-    {look === 'historial' && <g className="acc"><circle cx="124" cy="96" r="14" stroke={INK} strokeWidth="4" fill="#ffffff33" /><path d="m134 107 14 14" stroke={INK} strokeWidth="5" strokeLinecap="round" /></g>}
-    {look === 'ajustes' && <g className="acc"><path d="M118 100a14 14 0 1 1 8 12l-18 18-8-8 18-18" stroke={INK} strokeWidth="3.5" fill="#c9d3cc" strokeLinejoin="round" /></g>}
-  </svg>
+  const [brinco, setBrinco] = useState(0)
+  useEffect(() => { vivos++; if (vivos === 1) prenderGiro(); return () => { vivos--; if (!vivos) { quitar?.(); quitar = null } } }, [])
+  useEffect(() => { if (!brinco) return; const t = window.setTimeout(() => setBrinco(0), 700); return () => window.clearTimeout(t) }, [brinco])
+  const nombre = IMAGEN[mood], capa = CAPAS[nombre]
+  const pieza = (k: Clave) => { const pz = capa[k]; if (!pz) return null; const g = <g key={k} className={CLASE[k]} style={origen(pz.o)}><image href={`img/brote/${nombre}-${k}.webp`} x={pz.x} y={pz.y} width={pz.w} height={pz.h} /></g>; return k === 'brote' ? <g key={k} className="bv-fondo">{g}</g> : g }
+  return <span className={`brote-art brote-v mood-${mood}${brinco ? ' bv-salta' : ''}`} style={{ '--b-size': `${Math.round(size * GRANDE)}px` } as CSSProperties} role="img" aria-label={`Brote, ${NOMBRE[mood]}`} onClick={() => { if (salta) setBrinco(n => n + 1); pedirMovimiento() }}>
+    <svg key={nombre} viewBox="0 0 600 600" aria-hidden="true">
+      <defs>{capa.ojos && <filter id={`f${id}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6" /></filter>}{capa.ojos?.map((o, i) => <linearGradient key={i} id={`p${i}${id}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={o.a} /><stop offset="1" stopColor={o.b} /></linearGradient>)}</defs>
+      <ellipse className="bv-sombra" cx="300" cy="584" rx="118" ry="14" fill="#000" opacity=".26" />
+      <g className="bv-todo">
+        <g className="bv-respira">
+          {pieza('cola')}{pieza('izq')}{pieza('der')}{pieza('brote')}
+          <image href={`img/brote/${nombre}.webp`} width="600" height="600" />
+          {capa.ojos?.map((o, i) => <g key={i} className="bv-parpado" style={origen([o.cx, o.cy - o.ry - 3.5])}>
+            <ellipse cx={o.cx} cy={o.cy + 3} rx={o.rx + 6} ry={o.ry + 5.5} fill={`url(#p${i}${id})`} filter={`url(#f${id})`} />
+            <path d={`M${o.cx - o.rx * .95} ${o.cy + 2}Q${o.cx} ${o.cy + o.ry * .55} ${o.cx + o.rx * .95} ${o.cy + 2}`} stroke="#12301b" strokeWidth="6.5" strokeLinecap="round" fill="none" />
+          </g>)}
+        </g>
+      </g>
+    </svg>
+  </span>
 }
 
 type WeekDay = { day: string; good: boolean; future: boolean }

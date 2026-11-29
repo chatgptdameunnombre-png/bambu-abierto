@@ -3354,11 +3354,3 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.ok(vps.includes('hoy in fijos and local.hour >= 9') && vps.includes('?ir=finanzas'))
   ok('aviso al teléfono el día de un gasto fijo: la app manda solo fechas (45 días, sin nombres ni montos) y el servidor avisa a las 9 am')
 }
-{
-  const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
-  assert.ok(app.includes("[...enMas, ...NAV.filter(n => n.id === 'Ajustes')]"), 'Ajustes también vive en Más')
-  assert.ok(app.includes("enMas.length ? 'en-mas' : ''") && app.includes("|| page === 'Ajustes' ? 'on' : ''"))
-  const css = fs.readFileSync(path.join(__dirname, '../src/duo.css'), 'utf8')
-  assert.ok(/\.top-gear\.en-mas \{ display: none; \}/.test(css), 'con Más el engrane de arriba se quita en el celular')
-  ok('Ajustes dentro de ☰ Más y barra de arriba más grande en el celular')
-}

@@ -38,7 +38,7 @@ export { Sheet }
 
 type Kind = 'manana' | 'train' | 'walk' | 'list' | 'read' | 'bible'
 type State = 'done' | 'now' | 'todo' | 'locked' | 'missed'
-type PathNode = { kind: Kind; label: string; sub?: string; icon: DuoIconName; state: State; partial?: number; xp: number; live?: boolean }
+export type PathNode = { kind: Kind; label: string; sub?: string; icon: DuoIconName; state: State; partial?: number; xp: number; live?: boolean }
 
 const WAVE = [0, 1.3, 0, -1.3]
 const DAY_NAME = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
@@ -57,7 +57,7 @@ function listItems(data: AppData, day: string, today: string): Item[] {
   return [...habits, ...tasks]
 }
 
-function dayNodes(data: AppData, day: string, today: string): PathNode[] {
+export function dayNodes(data: AppData, day: string, today: string): PathNode[] {
   const mods = modulesOf(data.settings)
   const future = day > today
   const out: PathNode[] = []

@@ -164,7 +164,7 @@ export function JardinPage({ data }: { data: AppData }) {
   const wake = wakeOn(data, picked)
   const habits = activeHabits(data.settings)
   const pct = (n: number) => `${Math.round(n * 100)}%`
-  return <section className="d-page d-garden-page">
+  return <section className="d-page d-garden-page dos-col">
     <h1 className="d-title">Tu jardín</h1>
 
     <div className="d-card d-scene-card">

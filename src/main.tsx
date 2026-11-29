@@ -15,6 +15,7 @@ import './v7.css'
 import './tokens.css'
 import '@fontsource-variable/nunito/index.css'
 import './duo.css'
+import './compu.css'
 import { applyTheme, watchSystemTheme } from './lib/theme'
 import { quitarMarcaVersion } from './lib/version'
 

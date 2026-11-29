@@ -136,7 +136,7 @@ function FinanzasContenido({ data, commit, onMessage }: Props) {
   const soloIngresos = pendientes.every(m => m.tipo === 'ingreso'), soloGastos = pendientes.every(m => m.tipo === 'gasto')
   const porDia = movs.reduce<[string, Movimiento[]][]>((out, m) => { const last = out.at(-1); if (last && last[0] === m.day) last[1].push(m); else out.push([m.day, [m]]); return out }, [])
 
-  return <section className="d-page d-fin">
+  return <section className="d-page d-fin dos-col">
     <div className="d-hero green">
       <div className="d-hero-text">
         <p>Finanzas</p>

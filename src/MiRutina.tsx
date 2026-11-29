@@ -365,7 +365,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
     {subBar}
     <Progreso data={data} commit={commit} onMessage={onMessage} />
   </section>
-  return <section className="d-page">
+  return <section className="d-page dos-col">
     {modeBar}
     {subBar}
     <div className="d-days" role="tablist" aria-label="Días">{WEEK_SHORT.map((d, i) => <button key={i} type="button" role="tab" aria-selected={view === i} className={`${view === i ? 'on' : ''} ${i === todayIdx ? 'today' : ''} ${plan.week[i] ? '' : 'rest'}`} onClick={() => { setView(i); setEditing(false) }}>{d}</button>)}</div>

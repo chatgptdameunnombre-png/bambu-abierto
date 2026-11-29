@@ -1,0 +1,85 @@
+.top-marca { display: none; }
+
+@media (min-width: 701px) {
+  .d-shell.shell { display: block; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .d-shell .top { gap: 10px; padding-inline: clamp(16px, 3vw, 32px); }
+  .d-shell .top .d-stats { margin-left: auto; }
+  .d-shell .top-marca { display: flex; align-items: center; gap: 8px; padding: 4px; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+  .d-shell .top-marca img { display: block; }
+  .d-shell .top .sync-pill { display: inline-flex; }
+  .d-shell .d-nav.bottom-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: var(--d-nav); border-top: 2px solid var(--d-line); }
+  .d-shell .d-nav.bottom-nav > button { position: relative; flex: 0 1 132px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; margin: 0; padding: 0 10px; border: 2px solid transparent; border-radius: 14px; background: none; color: var(--d-faint); cursor: pointer; }
+  .d-shell .d-nav.bottom-nav > button:hover:not(.on) { background: var(--d-soft); }
+  .d-shell .d-nav.bottom-nav > button.on { background: var(--d-green-light); border-color: var(--d-green); color: var(--d-green-ink); }
+  .d-shell .toast { bottom: calc(98px + env(safe-area-inset-bottom)); }
+}
+
+@media (min-width: 701px) and (max-width: 860px) {
+  .d-shell .top-marca img + img { display: none; }
+  .d-shell .top .sync-pill { display: none; }
+}
+
+@media (min-width: 1000px) {
+  .d-shell .d-nav.bottom-nav > button span { display: inline; font-size: 14px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+}
+
+@media (min-width: 900px) {
+  .page > .d-pase-abierto { bottom: calc(100px + env(safe-area-inset-bottom)); }
+}
+
+@media (min-width: 1100px) {
+  .d-shell .page { max-width: 1040px; container-type: inline-size; }
+  .d-shell .d-page:not(.dos-col) { width: 100%; max-width: 680px; margin-inline: auto; }
+}
+
+.top-dia { display: none; }
+
+@media (min-width: 1100px) {
+  .d-shell .top-dia { display: inline-grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 2px solid transparent; border-radius: 14px; background: none; cursor: pointer; }
+  .d-shell .top-dia:hover { background: var(--d-soft); }
+  .d-shell .top-dia.on { border-color: var(--d-green); background: var(--d-green-light); }
+}
+
+
+.d-panel-fondo { position: fixed; inset: 0; z-index: 85; background: var(--d-shade); animation: d-fade .2s ease; }
+.d-panel-dia { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(380px, calc(100vw - 24px)); overflow-y: auto; display: grid; gap: 14px; align-content: start; padding: 18px; border: 2px solid var(--d-line); border-radius: 24px; background: var(--d-bg); box-shadow: 0 16px 48px rgba(0, 0, 0, .45); animation: d-panel-entra .3s cubic-bezier(.2, .8, .2, 1); }
+@keyframes d-panel-entra { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
+.d-panel-head { display: flex; align-items: center; gap: 12px; }
+.d-panel-head > div { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.d-panel-head b { font-size: 24px; font-weight: 900; color: var(--d-ink); }
+.d-panel-head span { font-size: 14px; font-weight: 700; color: var(--d-dim); }
+.d-panel-cerrar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--d-line); border-radius: 12px; background: none; color: var(--d-dim); font: inherit; font-size: 24px; font-weight: 900; line-height: 1; cursor: pointer; }
+.d-panel-cerrar:hover { color: var(--d-ink); border-color: var(--d-line-2); }
+.d-resumen { display: grid; gap: 14px; }
+.d-resumen-card { display: grid; gap: 12px; padding: 18px; }
+.d-resumen-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.d-resumen-head h2 { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 900; color: var(--d-ink); }
+.d-resumen-head span { flex: none; font-size: 15px; font-weight: 900; color: var(--d-dim); }
+.d-resumen-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.d-resumen-lista button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 52px; border: 2px solid var(--d-line); border-radius: 14px; background: var(--d-soft); color: var(--d-ink); font: inherit; text-align: left; cursor: pointer; }
+.d-resumen-lista button:hover { border-color: var(--d-line-2); }
+.d-resumen-lista button.now { border-color: var(--d-green); }
+.d-resumen-lista button.done { opacity: .72; }
+.d-resumen-lista button span { display: grid; gap: 1px; min-width: 0; }
+.d-resumen-lista b { font-size: 15px; font-weight: 900; overflow-wrap: anywhere; }
+.d-resumen-lista small { font-size: 13px; font-weight: 700; color: var(--d-dim); }
+.d-resumen .d-streak-week { padding: 8px; gap: 4px; border-radius: 14px; }
+.d-resumen .d-streak-week small { font-size: 12px; }
+.d-resumen .d-link { justify-self: start; padding: 2px 0; font-size: 13px; text-align: left; }
+.d-dia-anillo { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; column-gap: 16px; row-gap: 4px; padding: 18px; }
+.d-dia-anillo svg { grid-row: 1 / span 2; width: 104px; height: 104px; transform: rotate(-90deg); }
+.d-dia-anillo circle { fill: none; stroke-width: 12; }
+.d-dia-anillo .fondo { stroke: var(--d-line); }
+.d-dia-anillo .valor { stroke: var(--d-green); stroke-linecap: round; transition: stroke-dashoffset .6s cubic-bezier(.2, .8, .2, 1); }
+.d-dia-anillo-txt { display: grid; align-self: end; }
+.d-dia-anillo-txt b { font-size: 34px; line-height: 1; font-weight: 900; color: var(--d-ink); }
+.d-dia-anillo-txt span { font-size: 14px; font-weight: 800; color: var(--d-dim); }
+.d-dia-anillo p { align-self: start; margin: 0; font-size: 14px; line-height: 1.35; font-weight: 700; color: var(--d-dim); }
+@media (prefers-reduced-motion: reduce) { .d-panel-fondo, .d-panel-dia { animation: none; } }
+
+@container (min-width: 760px) {
+  .d-page.dos-col { display: block; column-count: 2; column-gap: 20px; }
+  .d-page.dos-col > * { break-inside: avoid; margin-bottom: 18px; }
+  .d-page.dos-col > .d-hero, .d-page.dos-col > .d-title, .d-page.dos-col > .d-mode, .d-page.dos-col > .d-subtabs, .d-page.dos-col > .d-days, .d-page.dos-col > .d-comida-dias { column-span: all; }
+  .d-page.dos-col > h2.d-section { break-after: avoid; }
+}

@@ -105,7 +105,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     ...(mods.reading ? [{ title: 'Lectura', where: 'En tu libro. Un toque empieza, otro termina.', icon: 'libro' as DuoIconName, action: { tag: 'reading' } as NfcAction }] : []),
   ]
 
-  return <section className="d-page">
+  return <section className="d-page dos-col">
     <h1 className="d-title">Ajustes</h1>
 
     {window.location.protocol === 'http:' && <div className="d-card d-move">

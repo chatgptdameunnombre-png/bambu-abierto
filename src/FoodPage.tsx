@@ -245,7 +245,7 @@ export function FoodPage({ data, commit, onMessage }: Props) {
     if (!f) return
     try { setFoto(await prepararFoto(f)); setOpen(slot) } catch { onMessage('No se pudo leer la foto.') }
   }
-  return <section className="d-page d-comida">
+  return <section className="d-page d-comida dos-col">
     <SemanaDias data={data} hoy={today} dia={dia} metas={metas} onDia={setDia} />
     <div className="d-comida-hero">
       <div className="d-comida-top">

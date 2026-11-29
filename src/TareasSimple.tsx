@@ -30,7 +30,7 @@ export function TareasSimple({ data, commit }: { data: AppData; commit: Commit }
   }
   const tag = (due?: string) => !due || due === today ? '' : due < today ? `Atrasada, ${fmtDay(due)}` : fmtDay(due)
 
-  return <section className="d-page">
+  return <section className="d-page dos-col">
     <div className="d-hero blue">
       <div className="d-hero-text">
         <p>Tareas</p>

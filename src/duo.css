@@ -6,7 +6,10 @@ button, input, select, textarea { font-family: inherit; }
 .d-shell .main { background: var(--d-page); }
 .d-shell .side { background: var(--d-nav); border-right: 2px solid var(--d-line); padding: 26px 16px; gap: 22px; }
 .d-shell .side .brand { font-size: 32px; font-weight: 900; color: var(--d-green); letter-spacing: -.02em; padding: 0 12px; }
-.d-shell .side .brand img { display: block; width: 139px; height: 40px; }
+.d-shell .side .brand { gap: 8px; }
+.d-shell .side .brand img { display: block; }
+.d-shell .side .brand-icono { width: 34px; height: 34px; }
+.d-shell .side .brand-nombre { width: 118px; height: 34px; }
 .d-shell .side-nav { gap: 8px; }
 .d-shell .side-item { min-height: 58px; gap: 16px; padding: 0 14px; border: 2px solid transparent; border-radius: 14px; font-size: 16px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--d-dim); }
 .d-shell .side-item:hover { background: var(--d-soft); }
@@ -351,6 +354,17 @@ select.d-input { appearance: none; cursor: pointer; }
 .ob .stepper strong { color: var(--d-ink); font-size: 40px; font-weight: 900; }
 .ob .stepper small { color: var(--d-dim); font-weight: 800; }
 .d-auth.ob-fondo .d-auth-card { position: relative; }
+.d-auth-lado { display: none; }
+@media (min-width: 1100px) {
+  .d-auth.partida { grid-template-columns: minmax(0, 480px) minmax(0, 440px); justify-content: center; gap: 88px; padding-inline: 56px; }
+  .d-auth.partida .d-auth-lado { position: relative; display: grid; justify-items: center; gap: 18px; max-width: 480px; text-align: center; }
+  .d-auth-marca { display: flex; align-items: center; gap: 18px; }
+  .d-auth-marca img { display: block; }
+  .d-auth-lado h2 { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 900; color: var(--d-ink); text-wrap: balance; }
+  .d-auth-lado p { margin: 0; max-width: 36ch; font-size: 18px; line-height: 1.45; font-weight: 700; color: var(--d-dim); }
+  .d-auth.partida .d-auth-card .d-auth-brand { display: none; }
+  .d-auth.partida .d-auth-card { justify-self: start; }
+}
 .ob-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 70% at 50% 110%, var(--d-green-light), transparent 60%); transition: background 1.2s ease; }
 .ob-sky i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--d-star); opacity: .7; animation: ob-twinkle 2.8s ease-in-out infinite; transition: opacity 1.2s ease, transform 1.2s ease; }
 .ob-sun { position: absolute; left: 50%; bottom: -220px; width: 360px; height: 360px; margin-left: -180px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--d-gold) 55%, transparent), transparent 65%); opacity: 0; transform: translateY(60px); transition: opacity 1.4s ease, transform 1.4s cubic-bezier(.2, .8, .2, 1); }
@@ -1064,7 +1078,7 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .duo-trofeo { --ia: var(--d-gold); --ib: var(--d-gold-lip); --ic: var(--d-gold-lip); }
 .d-auth { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); background: var(--d-page); color: var(--d-ink); }
 .d-auth-card { width: min(440px, 100%); display: grid; gap: 16px; padding: 26px 20px; border: 2px solid var(--d-line); border-radius: var(--d-radius-l); background: var(--d-bg); box-shadow: 0 5px 0 var(--d-line); }
-.d-auth-brand { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 900; color: var(--d-green-ink); }
+.d-auth-brand { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 900; color: var(--d-green-ink); }
 .d-auth-card h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 900; }
 .d-auth-copy { margin: 0; color: var(--d-dim); font-size: 16px; font-weight: 700; line-height: 1.4; }
 .d-auth-form { display: grid; gap: 14px; }

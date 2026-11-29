@@ -5,6 +5,7 @@ import { Onboarding } from './Onboarding'
 import type { Section } from './TodayPage'
 import { freshReading } from './lib/sesionLectura'
 import { HoyLista } from './HoyLista'
+import { PanelDia, useAncho } from './RailCompu'
 import { StatsBar } from './DuoTop'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { activeHabits, dateKey, EMPTY_DATA, modulesOf, type AppData } from './lib/model'
@@ -445,6 +446,9 @@ export default function App() {
   const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; setSection(next); setLost(false); window.scrollTo({ top: 0 }) }, [])
   const [googleListo, setGoogleListo] = useState<'abrir' | 'activar' | null>(null)
   const [masAbierto, setMasAbierto] = useState(false)
+  const grande = useAncho(1100)
+  const compu = useAncho(701)
+  const [panelDia, setPanelDia] = useState(false)
   useEffect(() => {
     if (!googleFinanzas.pendiente()) return
     googleFinanzas.volver().then(r => { if (r) setGoogleListo(r); else message('Google no confirmó que eres tú. Intenta otra vez.') }).catch(() => message('No se pudo confirmar con Google. Revisa tu conexión.'))
@@ -616,19 +620,15 @@ export default function App() {
   const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Lectura' ? mods.reading : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money : id !== 'Noche' && id !== 'Hábitos' && id !== 'Enfoque'
   const nav = NAV.filter(n => allowed(n.id) && (n.id !== 'Lectura' || competir))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
-  const enBarra = tabs.length > MAX_BARRA ? tabs.slice(0, MAX_BARRA - 1) : tabs
-  const enMas = tabs.length > MAX_BARRA ? tabs.slice(MAX_BARRA - 1) : []
+  const enBarra = !compu && tabs.length > MAX_BARRA ? tabs.slice(0, MAX_BARRA - 1) : tabs
+  const enMas = !compu && tabs.length > MAX_BARRA ? tabs.slice(MAX_BARRA - 1) : []
   const page: Section = allowed(section) ? section : inicioDe(data.settings, tabs.map(t => t.id))
   const labelOf = (id: Section) => NAV.find(n => n.id === id)?.label ?? id
   const live = { Lectura: !!data.activeReading, Entrenar: !!(data.activeWorkout && !data.activeWorkout.endedAt), Amigos: nuevosAmigos > 0 } as Partial<Record<Section, boolean>>
   return <div className="shell d-shell">
-    <aside className="side">
-      <button className="brand" onClick={() => go('Hoy')}><img src="logo-nombre.png" width="139" height="40" alt="bambú" /></button>
-      <nav className="side-nav" aria-label="Secciones">{nav.map(n => <button key={n.id} className={page === n.id ? 'side-item on' : 'side-item'} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={32} />{n.label}{live[n.id] && <i className="live-dot" aria-label="en curso" />}</button>)}</nav>
-      {pill()}
-    </aside>
     <main className="main">
-      <header className="top" aria-label={lost ? 'No encontrada' : labelOf(page)}><StatsBar data={data} go={go} /><button type="button" className={`top-gear ${page === 'Ajustes' ? 'on' : ''}`} aria-label="Ajustes" onClick={() => go('Ajustes')}><DuoIcon name="engrane" size={30} /></button></header>
+      <header className="top" aria-label={lost ? 'No encontrada' : labelOf(page)}>{compu && <button type="button" className="top-marca" onClick={() => go('Hoy')}><img src="icon.svg" width="38" height="38" alt="" /><img src="logo-nombre.png" width="132" height="38" alt="bambú" /></button>}<StatsBar data={data} go={go} />{compu && status?.phase === 'offline' && pill('top-pill')}<button type="button" className={`top-gear ${page === 'Ajustes' ? 'on' : ''}`} aria-label="Ajustes" onClick={() => go('Ajustes')}><DuoIcon name="engrane" size={30} /></button>{grande && <button type="button" className={`top-dia ${panelDia ? 'on' : ''}`} aria-label="Ver tu día" aria-expanded={panelDia} onClick={() => setPanelDia(true)}><DuoIcon name="sol" size={30} /></button>}</header>
+      <div className="d-cuerpo">
       <div className="page">
         {!online && <OfflineBanner pending={status?.pending ?? 0} cloud={cloudConfigured} />}
         <PaseAbierto data={data} commit={commit} onMessage={t => message(t)} />
@@ -649,11 +649,13 @@ export default function App() {
         </div></Guard>}
         <footer className="foot">Lo que repites echa raíces.</footer>
       </div>
+      </div>
     </main>
     <nav className="bottom-nav d-nav" aria-label="Secciones principales">{enMas.length > 0 && <button type="button" className={`nav-mas ${enMas.some(n => n.id === page) ? 'on' : ''}`} aria-label="Más secciones" aria-expanded={masAbierto} onClick={() => setMasAbierto(true)}><DuoIcon name="menu" size={34} /><span>Más</span>{enMas.some(n => live[n.id]) && <i className="live-dot" />}</button>}{enBarra.map(n => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</nav>
     {masAbierto && <Sheet title="Más secciones" onClose={() => setMasAbierto(false)}>
       <div className="d-mas">{enMas.map(n => <button key={n.id} type="button" className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => { setMasAbierto(false); go(n.id) }}><DuoIcon name={n.icon} size={40} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</div>
     </Sheet>}
+    {panelDia && grande && <PanelDia data={data} go={go} onCerrar={() => setPanelDia(false)} />}
     <AudioMiniPlayer />
     <StretchHost data={data} commit={commit} onMessage={message} boot={BOOT_STRETCH} />
     <CelebrationLayer />

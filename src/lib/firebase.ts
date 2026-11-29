@@ -406,7 +406,7 @@ export const urlWidget = (llave: string) => `https://firestore.googleapis.com/v1
 export type Suscripcion = { endpoint: string; p256dh: string; auth: string }
 export type EstadoAvisos = { ultimo: string; hecho: boolean; racha: number }
 export async function guardarAvisos(uid: string, sub: Suscripcion, hora: string, zona: string, e: EstadoAvisos): Promise<void> {
-  await conToken(`${DOCS}:commit`, { writes: [{ update: { name: `${ROOT}/bambu_avisos/${uid}`, fields: toFields({ sub, hora, zona, ...e }) }, updateTransforms: stamp }] })
+  await conToken(`${DOCS}:commit`, { writes: [{ update: { name: `${ROOT}/bambu_avisos/${uid}`, fields: toFields({ sub, hora, zona, ...e }) }, updateMask: { fieldPaths: ['sub', 'hora', 'zona', 'ultimo', 'hecho', 'racha'] }, updateTransforms: stamp }] })
 }
 export async function estadoAvisos(uid: string, e: EstadoAvisos): Promise<void> {
   await conToken(`${DOCS}:commit`, { writes: [{ update: { name: `${ROOT}/bambu_avisos/${uid}`, fields: toFields({ ...e }) }, updateMask: { fieldPaths: ['ultimo', 'hecho', 'racha'] }, currentDocument: { exists: true }, updateTransforms: stamp }] })

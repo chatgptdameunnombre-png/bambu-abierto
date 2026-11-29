@@ -45,7 +45,8 @@ function allowed(uid, name, isDelete, w) {
     if (av[1] !== uid) return false
     if (isDelete) return true
     const keys = w.updateMask ? w.updateMask.fieldPaths : Object.keys(w.update.fields)
-    return keys.every(k => ['sub', 'hora', 'zona', 'ultimo', 'hecho', 'racha'].includes(k)) && (!w.updateMask || docs.has(name))
+    const base = ['sub', 'hora', 'zona', 'ultimo', 'hecho', 'racha']
+    return keys.every(k => [...base, 'fijos', 'cobros', 'pagos', 'paseHasta'].includes(k)) && (!w.updateMask || docs.has(name) || base.every(k => k in w.update.fields))
   }
   if (/documents\/bambu_retos\/[A-Za-z0-9_-]{8,300}$/.test(name)) {
     const prev = docs.get(name)
@@ -155,7 +156,7 @@ const server = http.createServer((req, res) => {
         if (w.currentDocument?.exists === true && !docs.has(w.update.name)) return fail(res, 404, 'NOT_FOUND')
         if (w.currentDocument?.updateTime && (!docs.has(w.update.name) || ts(docs.get(w.update.name).s) !== w.currentDocument.updateTime)) return fail(res, 409, 'FAILED_PRECONDITION')
         if (w.currentDocument?.exists === false && docs.has(w.update.name)) return fail(res, 409, 'ALREADY_EXISTS')
-        const fields = w.updateMask ? { ...docs.get(w.update.name).fields, ...w.update.fields } : { ...w.update.fields }
+        const fields = w.updateMask ? { ...(docs.get(w.update.name)?.fields ?? {}), ...w.update.fields } : { ...w.update.fields }
         for (const t of w.updateTransforms || []) if (t.setToServerValue === 'REQUEST_TIME') fields[t.fieldPath] = { timestampValue: ts(s) }
         docs.set(w.update.name, { name: w.update.name, fields, s })
       }

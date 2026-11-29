@@ -11,6 +11,7 @@ import { DuoIcon } from './DuoIcons'
 type Commit = (update: (d: AppData) => AppData) => void
 const leer = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
 const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { return } }
+const olvidar = (...ks: string[]) => { try { for (const k of ks) localStorage.removeItem(k) } catch { return } }
 
 let conRetos = true
 let retosCache: { uid: string; at: number; n: number } | null = null
@@ -42,9 +43,9 @@ export function usePublicarEstado(data: AppData, uid: string | undefined) {
       if (avisos) {
         const e = estadoParaAvisos(data, hoy), k = `${uid}|${JSON.stringify(e)}`
         if (leer('bambu.avisos.ultimo') !== k) estadoAvisos(uid, e).then(() => guardar('bambu.avisos.ultimo', k)).catch(() => undefined)
-        const fijos = modulesOf(data.settings).money ? fechasFijos(data, hoy) : [], kf = `${uid}|${fijos.join(',')}`
+        const fijos = modulesOf(data.settings).money ? fechasFijos(data, hoy) : [], kf = `${uid}|${hoy}|${fijos.join(',')}`
         if (leer('bambu.avisos.fijos') !== kf) fijosAvisos(uid, fijos).then(() => guardar('bambu.avisos.fijos', kf)).catch(() => undefined)
-        const dinero = modulesOf(data.settings).money, cobros = dinero ? fechasCobros(data, hoy) : [], pagos = dinero ? fechasPagos(data, hoy) : [], kd = `${uid}|${cobros.join(',')}|${pagos.join(',')}`
+        const dinero = modulesOf(data.settings).money, cobros = dinero ? fechasCobros(data, hoy) : [], pagos = dinero ? fechasPagos(data, hoy) : [], kd = `${uid}|${hoy}|${cobros.join(',')}|${pagos.join(',')}`
         if (leer('bambu.avisos.deudas') !== kd) deudasAvisos(uid, cobros, pagos).then(() => guardar('bambu.avisos.deudas', kd)).catch(() => undefined)
       }
     }, 3000)
@@ -116,7 +117,7 @@ export function AvisosSetup({ data, commit, onMessage, cloud }: { data: AppData;
     try {
       const r = await activar(uid, h, estadoParaAvisos(data, dateKey()))
       setSt(r)
-      if (r === 'on') { commit(d => ({ ...d, settings: { ...d.settings, avisos: { hora: h } } })); onMessage('Avisos prendidos.') }
+      if (r === 'on') { olvidar('bambu.avisos.ultimo', 'bambu.avisos.fijos', 'bambu.avisos.deudas'); commit(d => ({ ...d, settings: { ...d.settings, avisos: { hora: h } } })); onMessage('Avisos prendidos.') }
       else if (r !== 'off') onMessage(TEXTO[r])
     } catch (error) { onMessage(error instanceof AvisoTarde ? 'El iPhone no contestó. Cierra bambú desde el selector de apps, ábrela otra vez desde su ícono y vuelve a intentar.' : 'No se pudieron prender los avisos. Revisa tu señal.') }
     setBusy(false)

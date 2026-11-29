@@ -65,6 +65,7 @@ Commits del sitio donde se publicó cada cambio.
 | `4ecde29` (28-nov) | "Abrir con Google" ya funciona (la regla de seguridad de la página no dejaba validar con Google). La bienvenida pregunta si quieres llevar tus finanzas y cómo protegerlas: con contraseña, con Google o sin contraseña. |
 | `0095266` (28-nov) | Barra de abajo: si hay más de 5 secciones, 4 a la vista y ☰ Más con las demás. Finanzas: gráfica de los últimos 6 meses (entró y salió) y metas de ahorro con avance, cuánto falta y cuánto apartar al mes. Aviso al teléfono a las 9 am el día que toca un gasto fijo (al servidor solo llegan fechas). |
 | `2a3d9ce` (28-nov) | Ajustes dentro de ☰ Más; en el celular el engrane de arriba se quita cuando hay ☰ y la barra de arriba (racha, XP, minutos, nivel) se ve más grande. |
+| `448a526` (28-nov) | De vuelta como estaba: engrane arriba y tamaño de antes; Ajustes fuera de ☰ Más. |
 
 ## Decisiones de Kiki
 

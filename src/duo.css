@@ -1667,3 +1667,36 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .ob-aviso { margin: 10px 0 0; color: var(--d-red); font-size: 15px; font-weight: 800; }
 .logo-google .g-b { fill: var(--g-blue); } .logo-google .g-g { fill: var(--g-green); } .logo-google .g-y { fill: var(--g-yellow); } .logo-google .g-r { fill: var(--g-red); }
 .ob-tres .ob-option .logo-google { display: block; margin: 0 auto 4px; }
+.d-nav.bottom-nav > button.nav-mas { order: 9; }
+.duo-menu { --ia: var(--d-dim); }
+.d-nav.bottom-nav > button.nav-mas.on .duo-menu { --ia: var(--d-green-ink); }
+.d-mas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.d-mas button { position: relative; display: grid; justify-items: center; gap: 8px; padding: 16px 6px 12px; border: 2px solid var(--d-line); border-radius: 18px; background: var(--d-surface); box-shadow: 0 4px 0 var(--d-line); color: var(--d-ink); font: inherit; font-size: 14px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+.d-mas button.on { background: var(--d-green-light); border-color: var(--d-green); box-shadow: 0 4px 0 var(--d-green-lip); color: var(--d-green-ink); }
+.d-mas button:active { transform: translateY(4px); box-shadow: none; }
+.d-mas .live-dot { position: absolute; top: 10px; right: 14px; }
+.d-fin-6 { --entro: #2b9fd6; --salio: #d9762c; }
+.d-fin-leyenda { display: flex; gap: 12px; font-size: 13px; font-weight: 800; color: var(--d-dim); }
+.d-fin-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.d-fin-leyenda i { width: 10px; height: 10px; border-radius: 3px; }
+.d-fin-leyenda i.entro, .d-fin-par u.entro { background: var(--entro); }
+.d-fin-leyenda i.salio, .d-fin-par u.salio { background: var(--salio); }
+.d-fin-barras { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; height: 170px; align-items: end; border-bottom: 2px solid var(--d-line); }
+.d-fin-barras button { height: 100%; display: grid; grid-template-rows: 1fr auto; gap: 6px; padding: 6px 2px 6px; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.d-fin-barras button.on { background: var(--d-soft); }
+.d-fin-barras small { font-size: 12px; font-weight: 900; text-transform: uppercase; color: var(--d-faint); }
+.d-fin-barras button.on small { color: var(--d-ink); }
+.d-fin-par { display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-height: 0; }
+.d-fin-par u { display: block; width: 12px; border-radius: 4px 4px 0 0; }
+.d-fin-detalle { margin: 0; display: grid; gap: 2px; font-size: 15px; font-weight: 700; color: var(--d-dim); }
+.d-fin-detalle b { color: var(--d-ink); font-size: 16px; text-transform: capitalize; }
+.d-fin-detalle .neg { color: var(--d-red); } .d-fin-detalle .pos { color: var(--d-green-ink); }
+.d-fin-metas { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.d-fin-metas button { width: 100%; display: grid; gap: 8px; padding: 12px 14px; border: 2px solid var(--d-line); border-radius: 18px; background: var(--d-surface); box-shadow: 0 3px 0 var(--d-line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.d-fin-metas button:active { transform: translateY(3px); box-shadow: none; }
+.d-fin-meta-top { display: flex; justify-content: space-between; gap: 10px; }
+.d-fin-meta-top b { font-size: 17px; font-weight: 900; color: var(--d-ink); }
+.d-fin-meta-top strong { font-size: 17px; font-weight: 900; color: var(--d-ink); }
+.d-fin-metas em { display: block; height: 12px; border-radius: 6px; background: var(--d-soft); overflow: hidden; }
+.d-fin-metas u { display: block; height: 100%; border-radius: 6px; background: var(--d-gold); }
+.d-fin-metas small { font-size: 14px; font-weight: 700; color: var(--d-faint); }

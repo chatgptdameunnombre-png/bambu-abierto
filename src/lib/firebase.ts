@@ -411,6 +411,10 @@ export async function guardarAvisos(uid: string, sub: Suscripcion, hora: string,
 export async function estadoAvisos(uid: string, e: EstadoAvisos): Promise<void> {
   await conToken(`${DOCS}:commit`, { writes: [{ update: { name: `${ROOT}/bambu_avisos/${uid}`, fields: toFields({ ...e }) }, updateMask: { fieldPaths: ['ultimo', 'hecho', 'racha'] }, currentDocument: { exists: true }, updateTransforms: stamp }] })
 }
+/** Solo las fechas en que toca un gasto fijo: sin nombres ni montos, para que el aviso diga "hoy toca uno". */
+export async function fijosAvisos(uid: string, fijos: string[]): Promise<void> {
+  await conToken(`${DOCS}:commit`, { writes: [{ update: { name: `${ROOT}/bambu_avisos/${uid}`, fields: toFields({ fijos }) }, updateMask: { fieldPaths: ['fijos'] }, currentDocument: { exists: true }, updateTransforms: stamp }] })
+}
 export function avisarFinPase(hasta: number): void {
   const s = actual
   if (!s) return

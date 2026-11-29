@@ -1,4 +1,4 @@
-import { dateKey, linkPago, makeId, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type Movimiento, type MovTipo } from './model'
+import { dateKey, linkPago, makeId, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type MetaAhorro, type Movimiento, type MovTipo } from './model'
 
 export const CATEGORIAS_GASTO = ['Comida', 'Súper', 'Transporte', 'Casa y servicios', 'Suscripciones', 'Salud', 'Salidas', 'Compras', 'Negocio', 'Otros'] as const
 export const CATEGORIAS_INGRESO = ['Clientes', 'Ventas', 'Regalo', 'Otros'] as const
@@ -228,4 +228,39 @@ export function guardarFijo(data: AppData, f: { nombre: string; monto: number; c
 }
 export function quitarFijo(data: AppData, id: string): AppData {
   return { ...data, fijos: data.fijos.filter(f => f.id !== id), movimientos: data.movimientos.map(m => m.fijo === id && m.porConfirmar ? (({ porConfirmar: _, ...resto }) => resto)(m) : m) }
+}
+
+export type MesBarra = { mes: string; entro: number; salio: number }
+export function ultimosMeses(data: AppData, hasta: string, n = 6): MesBarra[] {
+  return Array.from({ length: n }, (_, k) => mesMas(hasta, k - n + 1)).map(mes => { const r = resumenMes(data, mes); return { mes, entro: r.entro, salio: r.salio } })
+}
+
+export type Progreso = { llevas: number; pct: number; faltan: number; porMes?: number; meses?: number; mide: 'cuenta' | 'manual' | 'sin-cuenta' }
+export function progresoMeta(data: AppData, m: MetaAhorro, hoy: string): Progreso {
+  const c = m.cuenta ? data.cuentas.find(x => x.id === m.cuenta && !x.archivada) : undefined
+  const mide = m.cuenta ? c && !c.sinSaldo ? 'cuenta' : 'sin-cuenta' : 'manual'
+  const llevas = mide === 'cuenta' && c ? Math.max(0, c.tipo === 'credito' ? 0 : saldoDe(data, c)) : mide === 'manual' ? m.llevas ?? 0 : 0
+  const faltan = Math.max(0, m.objetivo - llevas)
+  const pct = Math.min(100, Math.floor(llevas / m.objetivo * 100))
+  if (!m.fecha || faltan === 0 || m.fecha <= hoy) return { llevas, pct, faltan, mide }
+  const [a1, m1] = hoy.split('-').map(Number), [a2, m2] = m.fecha.split('-').map(Number)
+  const meses = Math.max(1, (a2 - a1) * 12 + (m2 - m1))
+  return { llevas, pct, faltan, meses, porMes: Math.ceil(faltan / meses), mide }
+}
+export function guardarMeta(data: AppData, m: { nombre: string; objetivo: number; cuenta?: string; llevas?: number; fecha?: string }, id?: string, ahora = Date.now()): AppData {
+  const nombre = m.nombre.trim().slice(0, 60)
+  if (!nombre || m.objetivo <= 0 || m.objetivo > MAX || (m.cuenta && !data.cuentas.some(c => c.id === m.cuenta)) || (m.llevas !== undefined && (m.llevas < 0 || m.llevas > MAX))) return data
+  const previa = id ? data.ahorros.find(x => x.id === id) : undefined
+  const fila: MetaAhorro = { id: previa?.id ?? makeId(), nombre, objetivo: m.objetivo, at: previa?.at ?? ahora, ...(m.cuenta ? { cuenta: m.cuenta } : { llevas: m.llevas ?? 0 }), ...(m.fecha && /^\d{4}-\d{2}-\d{2}$/.test(m.fecha) ? { fecha: m.fecha } : {}) }
+  return { ...data, ahorros: previa ? data.ahorros.map(x => x.id === previa.id ? fila : x) : [...data.ahorros, fila] }
+}
+export function quitarMeta(data: AppData, id: string): AppData {
+  return { ...data, ahorros: data.ahorros.filter(m => m.id !== id) }
+}
+
+export function fechasFijos(data: AppData, hoy: string, dias = 45): string[] {
+  const hasta = masDias(hoy, dias)
+  const out = new Set<string>()
+  for (const f of data.fijos) for (const day of ocurrencias(f, hoy, hasta)) if (!f.saltar?.includes(claveDe(f, day))) out.add(day)
+  return [...out].sort().slice(0, 40)
 }

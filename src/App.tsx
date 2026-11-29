@@ -52,7 +52,9 @@ const VERSION = (() => { try { return new URL(import.meta.url).pathname.split('/
 import { votesOn } from './lib/identity'
 import { cobrarFijos } from './lib/finanzas'
 import { abrirFinanzas } from './lib/clave'
+import { Sheet } from './Sheet'
 
+const MAX_BARRA = 5
 const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
   { id: 'Comida', icon: 'plato', label: 'Comida' },
@@ -442,6 +444,7 @@ export default function App() {
 
   const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; setSection(next); setLost(false); window.scrollTo({ top: 0 }) }, [])
   const [googleListo, setGoogleListo] = useState<'abrir' | 'activar' | null>(null)
+  const [masAbierto, setMasAbierto] = useState(false)
   useEffect(() => {
     if (!googleFinanzas.pendiente()) return
     googleFinanzas.volver().then(r => { if (r) setGoogleListo(r); else message('Google no confirmó que eres tú. Intenta otra vez.') }).catch(() => message('No se pudo confirmar con Google. Revisa tu conexión.'))
@@ -613,6 +616,8 @@ export default function App() {
   const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Lectura' ? mods.reading : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money : id !== 'Noche' && id !== 'Hábitos' && id !== 'Enfoque'
   const nav = NAV.filter(n => allowed(n.id) && (n.id !== 'Lectura' || competir))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
+  const enBarra = tabs.length > MAX_BARRA ? tabs.slice(0, MAX_BARRA - 1) : tabs
+  const enMas = tabs.length > MAX_BARRA ? tabs.slice(MAX_BARRA - 1) : []
   const page: Section = allowed(section) ? section : inicioDe(data.settings, tabs.map(t => t.id))
   const labelOf = (id: Section) => NAV.find(n => n.id === id)?.label ?? id
   const live = { Lectura: !!data.activeReading, Entrenar: !!(data.activeWorkout && !data.activeWorkout.endedAt), Amigos: nuevosAmigos > 0 } as Partial<Record<Section, boolean>>
@@ -645,7 +650,10 @@ export default function App() {
         <footer className="foot">Lo que repites echa raíces.</footer>
       </div>
     </main>
-    <nav className="bottom-nav d-nav" aria-label="Secciones principales">{tabs.map(n => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</nav>
+    <nav className="bottom-nav d-nav" aria-label="Secciones principales">{enMas.length > 0 && <button type="button" className={`nav-mas ${enMas.some(n => n.id === page) ? 'on' : ''}`} aria-label="Más secciones" aria-expanded={masAbierto} onClick={() => setMasAbierto(true)}><DuoIcon name="menu" size={34} /><span>Más</span>{enMas.some(n => live[n.id]) && <i className="live-dot" />}</button>}{enBarra.map(n => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</nav>
+    {masAbierto && <Sheet title="Más secciones" onClose={() => setMasAbierto(false)}>
+      <div className="d-mas">{enMas.map(n => <button key={n.id} type="button" className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => { setMasAbierto(false); go(n.id) }}><DuoIcon name={n.icon} size={40} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</div>
+    </Sheet>}
     <AudioMiniPlayer />
     <StretchHost data={data} commit={commit} onMessage={message} boot={BOOT_STRETCH} />
     <CelebrationLayer />

@@ -140,6 +140,7 @@ export type Cuenta = { id: string; nombre: string; tipo: CuentaTipo; inicial: nu
 export type MovTipo = 'gasto' | 'ingreso' | 'mover'
 export type Movimiento = { id: string; tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; at: number; fijo?: string; noDescuenta?: boolean; porConfirmar?: boolean }
 export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number; saltar?: string[]; link?: string; cada?: 'semana' | 'anio'; mes?: number }
+export type MetaAhorro = { id: string; nombre: string; objetivo: number; cuenta?: string; llevas?: number; fecha?: string; at: number }
 export type AppData = {
   version: 2; schemaRevision: 3; profile: Profile; settings: Settings
   habits: Record<string, string[]>
@@ -148,7 +149,7 @@ export type AppData = {
   sets: TrainingSet[]; activities: Activity[]; checkins: Checkin[]; body: BodyLog[]; exercises: CustomExercise[]
   meals: Meal[]
   training: Training[]
-  cuentas: Cuenta[]; movimientos: Movimiento[]; fijos: GastoFijo[]
+  cuentas: Cuenta[]; movimientos: Movimiento[]; fijos: GastoFijo[]; ahorros: MetaAhorro[]
   activeFocus: ActiveFocus | null; activeReading: ActiveReading | null; activeWorkout: ActiveWorkout | null
   savedAt?: number
 }
@@ -196,7 +197,7 @@ export const EMPTY_DATA: AppData = {
   version: 2, schemaRevision: 3, profile: { name: '', onboardingComplete: false }, settings: DEFAULT_SETTINGS,
   habits: {}, reading: [], bible: [], works: [], focus: [], tasks: [],
   sets: [], activities: [], checkins: [], body: [], exercises: [], meals: [], training: [],
-  cuentas: [], movimientos: [], fijos: [],
+  cuentas: [], movimientos: [], fijos: [], ahorros: [],
   activeFocus: null, activeReading: null, activeWorkout: null,
 }
 
@@ -392,6 +393,12 @@ export function cleanFijoRow(value: Rec): GastoFijo | null {
   if (!id || !nombre || monto === undefined || dia === undefined || (cada === 'anio' && mes === undefined)) return null
   const saltar = Array.isArray(value.saltar) ? [...new Set(value.saltar.filter((m): m is string => typeof m === 'string' && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(m)))].sort().slice(-60) : []
   return compact({ id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0, saltar: saltar.length ? saltar : undefined, link: linkPago(value.link), cada, mes }) as GastoFijo
+}
+export function cleanAhorroRow(value: Rec): MetaAhorro | null {
+  const id = idOf(value), nombre = cleanText(value.nombre, 60), objetivo = centavos(value.objetivo, 1)
+  if (!id || !nombre || objetivo === undefined) return null
+  const cuenta = cleanText(value.cuenta, 160)
+  return compact({ id, nombre, objetivo, cuenta: cuenta || undefined, llevas: cuenta ? undefined : centavos(value.llevas, 0), fecha: isDay(value.fecha) ? value.fecha : undefined, at: stamp(value.at) ?? 0 }) as MetaAhorro
 }
 export function cleanMealRow(value: Rec): Meal | null {
   const id = idOf(value)
@@ -613,6 +620,7 @@ export function normalizeData(value: unknown): AppData {
     cuentas: dedupe(list(value.cuentas, 60, cleanCuentaRow)),
     movimientos: dedupe(list(value.movimientos, 100000, cleanMovimientoRow)),
     fijos: dedupe(list(value.fijos, 100, cleanFijoRow)),
+    ahorros: dedupe(list(value.ahorros, 50, cleanAhorroRow)),
     activeFocus: cleanActiveFocus(value.activeFocus),
     activeReading: cleanActiveReading(value.activeReading),
     activeWorkout: cleanActiveWorkout(value.activeWorkout),

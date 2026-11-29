@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { dateKey, type AppData } from './lib/model'
-import { borrarWidget, cuenta, estadoAvisos, guardarWidget, misRetos, urlWidget } from './lib/firebase'
+import { dateKey, modulesOf, type AppData } from './lib/model'
+import { borrarWidget, cuenta, estadoAvisos, fijosAvisos, guardarWidget, misRetos, urlWidget } from './lib/firebase'
+import { fechasFijos } from './lib/finanzas'
 import { estadoReto } from './lib/retos'
 import { ESTILOS_WIDGET, estadoParaAvisos, estadoWidget, scriptWidget, type EstiloWidget } from './lib/widget'
 import { AvisoTarde, activar, apagar, estado, type Estado } from './lib/avisos'
@@ -41,6 +42,8 @@ export function usePublicarEstado(data: AppData, uid: string | undefined) {
       if (avisos) {
         const e = estadoParaAvisos(data, hoy), k = `${uid}|${JSON.stringify(e)}`
         if (leer('bambu.avisos.ultimo') !== k) estadoAvisos(uid, e).then(() => guardar('bambu.avisos.ultimo', k)).catch(() => undefined)
+        const fijos = modulesOf(data.settings).money ? fechasFijos(data, hoy) : [], kf = `${uid}|${fijos.join(',')}`
+        if (leer('bambu.avisos.fijos') !== kf) fijosAvisos(uid, fijos).then(() => guardar('bambu.avisos.fijos', kf)).catch(() => undefined)
       }
     }, 3000)
     return () => window.clearTimeout(t)

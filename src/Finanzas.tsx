@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { dateKey, linkPago, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type Movimiento, type MovTipo } from './lib/model'
-import { activas, aCentavos, borrarMov, cadaTexto, CATEGORIAS_GASTO, DIAS_SEMANA, CATEGORIAS_INGRESO, confirmar, fijosMes, guardarCuenta, guardarFijo, guardarMov, mesCuenta, mesDe, mesMas, movimientosMes, nombreMes, pesos, porConfirmar, quitarCuenta, quitarFijo, resumenMes, saldoDe, TIPO_CUENTA, totales, type NuevoMov } from './lib/finanzas'
+import { dateKey, linkPago, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type MetaAhorro, type Movimiento, type MovTipo } from './lib/model'
+import { activas, aCentavos, borrarMov, cadaTexto, guardarMeta, progresoMeta, quitarMeta, ultimosMeses, CATEGORIAS_GASTO, DIAS_SEMANA, CATEGORIAS_INGRESO, confirmar, fijosMes, guardarCuenta, guardarFijo, guardarMov, mesCuenta, mesDe, mesMas, movimientosMes, nombreMes, pesos, porConfirmar, quitarCuenta, quitarFijo, resumenMes, saldoDe, TIPO_CUENTA, totales, type NuevoMov } from './lib/finanzas'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { Sheet } from './Sheet'
 import { LogoGoogle } from './LogoGoogle'
@@ -14,6 +14,7 @@ type Abierto =
   | { que: 'mov'; tipo: MovTipo; mov?: Movimiento }
   | { que: 'cuenta'; tipo?: CuentaTipo; cuenta?: Cuenta }
   | { que: 'fijo'; fijo?: GastoFijo }
+  | { que: 'meta'; meta?: MetaAhorro }
 
 const TIPOS: CuentaTipo[] = ['efectivo', 'debito', 'credito', 'ahorro']
 const ICONO: Record<CuentaTipo, DuoIconName> = { efectivo: 'dinero', debito: 'tarjeta', credito: 'tarjeta', ahorro: 'cofre' }
@@ -39,7 +40,7 @@ function diaTexto(day: string, hoy: string): string {
 
 function fechaCorta(day: string): string {
   const d = new Date(`${day}T12:00:00`)
-  return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]}`
+  return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ''}`
 }
 
 function montoTexto(c: number): string {
@@ -222,6 +223,18 @@ function FinanzasContenido({ data, commit, onMessage }: Props) {
         </>}
       </div>
 
+      <SeisMeses data={data} hoy={hoy} />
+
+      <div className="d-card">
+        <div className="d-card-head"><h2>Metas de ahorro</h2><button type="button" className="d-link" onClick={() => setAbierto({ que: 'meta' })}>+ Meta</button></div>
+        {!data.ahorros.length ? <p className="d-hint left">Un viaje, un colchón para emergencias, algo que quieres comprar. Pon cuánto y para cuándo, y ve cuánto te falta.</p>
+          : <ul className="d-fin-metas">{data.ahorros.map(m => { const pr = progresoMeta(data, m, hoy); return <li key={m.id}><button type="button" onClick={() => setAbierto({ que: 'meta', meta: m })}>
+            <span className="d-fin-meta-top"><b>{m.nombre}</b><strong className={pr.faltan ? '' : 'pos'}>{pr.faltan ? `${pr.pct}%` : '¡Lista!'}</strong></span>
+            <em role="progressbar" aria-label={m.nombre} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pr.pct}><u style={{ width: `${Math.max(pr.pct, pr.llevas ? 2 : 0)}%` }} /></em>
+            <small>{pesos(pr.llevas)} de {pesos(m.objetivo)}{pr.faltan ? ` · faltan ${pesos(pr.faltan)}` : ''}{pr.porMes ? ` · ${pesos(pr.porMes)} al mes` : ''}{m.fecha ? ` · para el ${fechaCorta(m.fecha)}` : ''}{pr.mide === 'cuenta' ? ` · en ${nombreDe.get(m.cuenta ?? '')}` : pr.mide === 'sin-cuenta' ? ' · cuenta sin saldo' : ''}</small>
+          </button></li> })}</ul>}
+      </div>
+
       {porDia.length > 0 && <div className="d-card">
         <h2>Movimientos</h2>
         {porDia.map(([day, lista]) => { const gasto = lista.reduce((s, m) => s + (m.tipo === 'gasto' ? m.monto : 0), 0); return <div key={day} className="d-fin-dia">
@@ -260,10 +273,54 @@ function FinanzasContenido({ data, commit, onMessage }: Props) {
     {abierto?.que === 'cuenta' && <CuentaSheet data={data} tipo={abierto.tipo} cuenta={abierto.cuenta} onClose={cerrar}
       onGuardar={c => { commit(d => guardarCuenta(d, c, abierto.cuenta?.id)); onMessage(abierto.cuenta ? `${c.nombre} actualizada.` : `${c.nombre} agregada.`); cerrar() }}
       onQuitar={abierto.cuenta ? () => { const c = abierto.cuenta!; if (!window.confirm(`¿Quitar ${c.nombre}? Lo que ya anotaste se queda.`)) return; commit(d => quitarCuenta(d, c.id)); onMessage(`${c.nombre} quitada.`); cerrar() } : undefined} />}
+    {abierto?.que === 'meta' && <MetaSheet data={data} meta={abierto.meta} onClose={cerrar}
+      onGuardar={m => { commit(d => guardarMeta(d, m, abierto.meta?.id)); onMessage(`${m.nombre.trim()} guardada.`); cerrar() }}
+      onQuitar={abierto.meta ? () => { const m = abierto.meta!; if (!window.confirm(`¿Quitar la meta ${m.nombre}?`)) return; commit(d => quitarMeta(d, m.id)); onMessage('Meta quitada.'); cerrar() } : undefined} />}
     {abierto?.que === 'fijo' && <FijoSheet data={data} fijo={abierto.fijo} onClose={cerrar}
       onGuardar={f => { commit(d => guardarFijo(d, f, abierto.fijo?.id)); onMessage(`${f.nombre} guardado.`); cerrar() }}
       onQuitar={abierto.fijo ? () => { const f = abierto.fijo!; commit(d => quitarFijo(d, f.id)); onMessage(`${f.nombre} quitado.`); cerrar() } : undefined} />}
   </section>
+}
+
+const MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+function SeisMeses({ data, hoy }: { data: AppData; hoy: string }) {
+  const meses = ultimosMeses(data, mesDe(hoy))
+  const [sel, setSel] = useState(meses.length - 1)
+  if (!meses.some(m => m.entro || m.salio)) return null
+  const max = Math.max(1, ...meses.flatMap(m => [m.entro, m.salio]))
+  const m = meses[sel]
+  const alto = (v: number) => v ? `${Math.max(2, v / max * 100)}%` : '0'
+  return <div className="d-card d-fin-6">
+    <div className="d-card-head"><h2>Últimos 6 meses</h2><span className="d-fin-leyenda"><span><i className="entro" />Entró</span><span><i className="salio" />Salió</span></span></div>
+    <div className="d-fin-barras" role="group" aria-label="Entró y salió por mes">{meses.map((x, i) => <button key={x.mes} type="button" className={i === sel ? 'on' : ''} aria-pressed={i === sel} aria-label={`${nombreMes(x.mes)}: entró ${pesos(x.entro)}, salió ${pesos(x.salio)}`} onClick={() => { haptic(6); setSel(i) }}>
+      <span className="d-fin-par"><u className="entro" style={{ height: alto(x.entro) }} /><u className="salio" style={{ height: alto(x.salio) }} /></span>
+      <small>{MESES_C[Number(x.mes.slice(5)) - 1]}</small>
+    </button>)}</div>
+    <p className="d-fin-detalle"><b>{nombreMes(m.mes)}</b><span>Entró {pesos(m.entro)} · Salió {pesos(m.salio)} · Quedó <span className={m.entro - m.salio < 0 ? 'neg' : 'pos'}>{pesos(m.entro - m.salio)}</span></span></p>
+  </div>
+}
+
+function MetaSheet({ data, meta, onClose, onGuardar, onQuitar }: { data: AppData; meta?: MetaAhorro; onClose: () => void; onGuardar: (m: { nombre: string; objetivo: number; cuenta?: string; llevas?: number; fecha?: string }) => void; onQuitar?: () => void }) {
+  const opciones = activas(data).filter(c => !c.sinSaldo && c.tipo !== 'credito')
+  const [nombre, setNombre] = useState(meta?.nombre ?? '')
+  const [objetivo, setObjetivo] = useState(meta ? montoTexto(meta.objetivo) : '')
+  const [cuenta, setCuenta] = useState(meta?.cuenta ?? (opciones.find(c => c.tipo === 'ahorro')?.id ?? ''))
+  const [llevas, setLlevas] = useState(meta?.llevas ? montoTexto(meta.llevas) : '')
+  const [fecha, setFecha] = useState(meta?.fecha ?? '')
+  const obj = aCentavos(objetivo)
+  const lleva = llevas.trim() === '' ? 0 : aCentavos(llevas)
+  const falta = !nombre.trim() ? 'Escribe qué es' : !obj ? 'Escribe cuánto quieres juntar' : cuenta === '' && lleva === null ? 'Revisa cuánto llevas' : ''
+  return <Sheet title={meta ? meta.nombre : 'Nueva meta'} onClose={onClose}>
+    <label className="d-field"><span>¿Para qué ahorras?</span><input className="d-input" maxLength={60} placeholder="Ej. Viaje, emergencias, una laptop" value={nombre} onChange={e => setNombre(e.target.value)} /></label>
+    <Monto label="¿Cuánto quieres juntar?" valor={objetivo} on={setObjetivo} />
+    <Chips label="¿Cómo se mide?" opciones={[...opciones.map(c => [c.id, `Saldo de ${c.nombre}`] as [string, string]), ['', 'Lo anoto yo']]} valor={cuenta} on={setCuenta} />
+    {cuenta === '' ? <Monto label="¿Cuánto llevas?" valor={llevas} on={setLlevas} /> : <p className="d-hint left d-fin-nota">Avanza sola con el saldo de esa cuenta.</p>}
+    <label className="d-field"><span>¿Para cuándo? (opcional)</span><input className="d-input" type="date" min={dateKey()} value={fecha} onChange={e => setFecha(e.target.value)} /></label>
+    <Pie>
+      <button type="button" className="d-btn green wide" disabled={!!falta} onClick={() => { if (falta || !obj) return; onGuardar({ nombre, objetivo: obj, ...(cuenta ? { cuenta } : { llevas: lleva ?? 0 }), ...(fecha ? { fecha } : {}) }) }}>{falta || 'Guardar meta'}</button>
+      {onQuitar && <button type="button" className="d-link d-fin-borrar" onClick={onQuitar}>Quitar meta</button>}
+    </Pie>
+  </Sheet>
 }
 
 function ClaveSheet({ paso: paso0, cambiar, onClose, onGuardar, onGoogle }: { paso: 'elegir' | 'clave'; cambiar: boolean; onClose: () => void; onGuardar: (c: string) => Promise<void>; onGoogle: () => void }) {

@@ -231,6 +231,7 @@ var EMPTY_DATA = {
 	movimientos: [],
 	fijos: [],
 	ahorros: [],
+	deudas: [],
 	activeFocus: null,
 	activeReading: null,
 	activeWorkout: null
@@ -574,7 +575,8 @@ function cleanMovimientoRow(value) {
 		at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`),
 		fijo: cleanText(value.fijo, 160) || void 0,
 		noDescuenta: tipo !== "mover" && cuenta && value.noDescuenta === true ? true : void 0,
-		porConfirmar: value.porConfirmar === true ? true : void 0
+		porConfirmar: value.porConfirmar === true ? true : void 0,
+		deuda: tipo !== "mover" ? cleanText(value.deuda, 160) || void 0 : void 0
 	});
 }
 function cleanFijoRow(value) {
@@ -594,8 +596,33 @@ function cleanFijoRow(value) {
 		saltar: saltar.length ? saltar : void 0,
 		link: linkPago(value.link),
 		cada,
-		mes
+		mes,
+		tipo: value.tipo === "ingreso" ? "ingreso" : void 0,
+		noDescuenta: cuenta && value.noDescuenta === true ? true : void 0
 	});
+}
+function cleanDeudaRow(value) {
+	const id = idOf(value), quien = cleanText(value.quien, 60), monto = centavos(value.monto, 1);
+	const tipo = value.tipo === "meDeben" || value.tipo === "debo" ? value.tipo : null;
+	if (!id || !quien || !tipo || monto === void 0) return null;
+	return compact({
+		id,
+		tipo,
+		quien,
+		monto,
+		nota: cleanText(value.nota, 120) || void 0,
+		fecha: isDay(value.fecha) ? value.fecha : void 0,
+		at: stamp(value.at) ?? 0
+	});
+}
+function cleanPresupuestos(v) {
+	if (!isRecord(v)) return void 0;
+	const out = {};
+	for (const [k, m] of Object.entries(v).slice(0, 30)) {
+		const c = centavos(m, 1);
+		if (k.length > 0 && k.length <= 40 && c !== void 0) out[k] = c;
+	}
+	return Object.keys(out).length ? out : void 0;
 }
 function cleanAhorroRow(value) {
 	const id = idOf(value), nombre = cleanText(value.nombre, 60), objetivo = centavos(value.objetivo, 1);
@@ -884,6 +911,7 @@ function cleanSettings(value) {
 		finanzasGoogle: v.finanzasGoogle === true && !cleanClave(v.finanzasClave) ? true : void 0,
 		finanzasPideGoogle: v.finanzasPideGoogle === true && v.finanzasGoogle !== true && !cleanClave(v.finanzasClave) ? true : void 0,
 		chin2811: v.chin2811 === true ? true : void 0,
+		presupuestos: cleanPresupuestos(v.presupuestos),
 		hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? {
 			day: v.hoyNo.day,
 			names: [...new Set(v.hoyNo.names.filter((n) => typeof n === "string" && n.length > 0 && n.length <= 80))].slice(0, 40)
@@ -1002,6 +1030,11 @@ var ARRAYS = [
 		key: "ahorros",
 		collection: "ahorro",
 		clean: cleanAhorroRow
+	},
+	{
+		key: "deudas",
+		collection: "deuda",
+		clean: cleanDeudaRow
 	}
 ];
 var META = [

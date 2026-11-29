@@ -63,6 +63,7 @@ Commits del sitio donde se publicó cada cambio.
 | `5eeeeec` (28-nov) | Finanzas con contraseña: interruptor "Pedir contraseña para entrar"; se abre con esa contraseña, con Google (mismo correo de la cuenta) o con la contraseña de la cuenta. Se cierra al salir de Finanzas o tras un minuto en segundo plano; 5 intentos y espera de 30 s. Chin ups a 5. |
 | `4809af6` (28-nov) | "Proteger Finanzas": al activarlo eliges con contraseña o con Google. Con Google no hay contraseña nueva; se confirma la cuenta una vez para activarlo. |
 | `4ecde29` (28-nov) | "Abrir con Google" ya funciona (la regla de seguridad de la página no dejaba validar con Google). La bienvenida pregunta si quieres llevar tus finanzas y cómo protegerlas: con contraseña, con Google o sin contraseña. |
+| `0095266` (28-nov) | Barra de abajo: si hay más de 5 secciones, 4 a la vista y ☰ Más con las demás. Finanzas: gráfica de los últimos 6 meses (entró y salió) y metas de ahorro con avance, cuánto falta y cuánto apartar al mes. Aviso al teléfono a las 9 am el día que toca un gasto fijo (al servidor solo llegan fechas). |
 
 ## Decisiones de Kiki
 

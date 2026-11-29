@@ -230,6 +230,7 @@ var EMPTY_DATA = {
 	cuentas: [],
 	movimientos: [],
 	fijos: [],
+	ahorros: [],
 	activeFocus: null,
 	activeReading: null,
 	activeWorkout: null
@@ -594,6 +595,20 @@ function cleanFijoRow(value) {
 		link: linkPago(value.link),
 		cada,
 		mes
+	});
+}
+function cleanAhorroRow(value) {
+	const id = idOf(value), nombre = cleanText(value.nombre, 60), objetivo = centavos(value.objetivo, 1);
+	if (!id || !nombre || objetivo === void 0) return null;
+	const cuenta = cleanText(value.cuenta, 160);
+	return compact({
+		id,
+		nombre,
+		objetivo,
+		cuenta: cuenta || void 0,
+		llevas: cuenta ? void 0 : centavos(value.llevas, 0),
+		fecha: isDay(value.fecha) ? value.fecha : void 0,
+		at: stamp(value.at) ?? 0
 	});
 }
 function cleanMealRow(value) {
@@ -982,6 +997,11 @@ var ARRAYS = [
 		key: "fijos",
 		collection: "fijo",
 		clean: cleanFijoRow
+	},
+	{
+		key: "ahorros",
+		collection: "ahorro",
+		clean: cleanAhorroRow
 	}
 ];
 var META = [

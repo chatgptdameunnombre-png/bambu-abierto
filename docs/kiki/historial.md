@@ -67,6 +67,7 @@ Commits del sitio donde se publicó cada cambio.
 | `2a3d9ce` (28-nov) | Ajustes dentro de ☰ Más; en el celular el engrane de arriba se quita cuando hay ☰ y la barra de arriba (racha, XP, minutos, nivel) se ve más grande. |
 | `448a526` (28-nov) | De vuelta como estaba: engrane arriba y tamaño de antes; Ajustes fuera de ☰ Más. |
 | `4a31aca` (28-nov) | Comida al estilo de las apps de calorías: semana arriba para ver y llenar días pasados, anillos con lo que te queda, total por tiempo, estadísticas de 7 días, gráfica de 7 o 30 días y qué grupos comes más. Finanzas: me deben y debo (pagos en partes, aviso el día de cobrar o pagar), presupuesto por categoría (cuidado desde 80%, rojo al pasarte) e ingresos fijos que preguntan si te llegaron. |
+| `658b353` (28-nov) | Avisos: las fechas de fijos y cobros se vuelven a mandar una vez al día, y prender o cambiar la hora de los avisos ya no las borra (las de gastos fijos habían quedado vacías). |
 
 ## Decisiones de Kiki
 

@@ -6,6 +6,7 @@ button, input, select, textarea { font-family: inherit; }
 .d-shell .main { background: var(--d-page); }
 .d-shell .side { background: var(--d-nav); border-right: 2px solid var(--d-line); padding: 26px 16px; gap: 22px; }
 .d-shell .side .brand { font-size: 32px; font-weight: 900; color: var(--d-green); letter-spacing: -.02em; padding: 0 12px; }
+.d-shell .side .brand img { display: block; width: 139px; height: 40px; }
 .d-shell .side-nav { gap: 8px; }
 .d-shell .side-item { min-height: 58px; gap: 16px; padding: 0 14px; border: 2px solid transparent; border-radius: 14px; font-size: 16px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--d-dim); }
 .d-shell .side-item:hover { background: var(--d-soft); }

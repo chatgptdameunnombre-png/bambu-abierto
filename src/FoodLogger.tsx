@@ -9,7 +9,7 @@ import { guardarFotoComida } from './lib/fotosComida'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Tab = 'repetir' | 'buscar' | 'mano' | 'etiqueta'
-type Props = { data: AppData; commit: Commit; slot: MealSlot; growth: boolean; onClose: () => void; onMessage: (t: string, undo?: () => void) => void; foto?: Blob | null }
+type Props = { data: AppData; commit: Commit; slot: MealSlot; growth: boolean; onClose: () => void; onMessage: (t: string, undo?: () => void) => void; foto?: Blob | null; day?: string }
 
 const QUICK_IDS = ['huevo', 'tortilla', 'frijoles', 'pollo', 'arroz', 'leche', 'platano', 'quesadilla', 'taco-asada', 'ensalada', 'yogur-griego', 'pan-dulce']
 const qtyText = (q: number) => Number.isInteger(q) ? String(q) : q.toFixed(1).replace('.0', '')
@@ -19,8 +19,8 @@ export function itemLine(i: MealItem, growth: boolean): string {
   return growth ? `${Math.round(i.protein)} g de proteína` : `${i.kcal} kcal · ${Math.round(i.protein)} g proteína`
 }
 
-export function saveMeal(commit: Commit, onMessage: Props['onMessage'], slot: MealSlot, items: MealItem[], growth: boolean): Meal {
-  const meal: Meal = { id: makeId(), day: dateKey(), at: Date.now(), slot, items }
+export function saveMeal(commit: Commit, onMessage: Props['onMessage'], slot: MealSlot, items: MealItem[], growth: boolean, day = dateKey()): Meal {
+  const meal: Meal = { id: makeId(), day, at: day === dateKey() ? Date.now() : Date.parse(`${day}T12:00:00`) + Date.now() % 3600000, slot, items }
   commit(d => ({ ...d, meals: [...d.meals, meal] }))
   const t = mealTotals(meal)
   haptic([12, 30, 20])
@@ -28,7 +28,7 @@ export function saveMeal(commit: Commit, onMessage: Props['onMessage'], slot: Me
   return meal
 }
 
-export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMessage, foto = null }: Props) {
+export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMessage, foto = null, day }: Props) {
   const conFoto = (meal: Meal) => { if (foto) void guardarFotoComida(meal.id, foto).catch(() => undefined) }
   const fotoUrl = useMemo(() => foto ? URL.createObjectURL(foto) : null, [foto])
   useEffect(() => () => { if (fotoUrl) URL.revokeObjectURL(fotoUrl) }, [fotoUrl])
@@ -64,7 +64,7 @@ export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMes
   const handCount = (id: string) => cart.find(i => i.foodId === id)?.qty ?? 0
   const repeat = (m: Meal, e: MouseEvent) => {
     reward(e.currentTarget)
-    conFoto(saveMeal(commit, onMessage, slot, m.items, growth))
+    conFoto(saveMeal(commit, onMessage, slot, m.items, growth, day))
     onClose()
   }
   const addLabel = () => {
@@ -127,7 +127,7 @@ export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMes
       {cart.length > 0 && <div className="food-cart">
         <ul>{cart.map((i, k) => <li key={`${i.name}-${k}`}><span><strong>{i.name}</strong><small>{qtyText(i.qty)} {i.unit} · {itemLine(i, growth)}</small></span>
           <div className="food-step"><button type="button" aria-label={`Menos ${i.name}`} onClick={() => setQty(k, i.qty - (i.qty <= 1 ? 0.5 : 1))}>−</button><b>{qtyText(i.qty)}</b><button type="button" aria-label={`Más ${i.name}`} onClick={() => setQty(k, i.qty + (i.qty < 1 ? 0.5 : 1))}>+</button></div></li>)}</ul>
-        <button type="button" className="primary-button food-save" onClick={e => { reward(e.currentTarget); conFoto(saveMeal(commit, onMessage, slot, cart, growth)); onClose() }}>
+        <button type="button" className="primary-button food-save" onClick={e => { reward(e.currentTarget); conFoto(saveMeal(commit, onMessage, slot, cart, growth, day)); onClose() }}>
           Guardar {SLOT_LABEL[slot].toLowerCase()} <small>{growth ? `${Math.round(total.protein)} g de proteína` : `${total.kcal} kcal · ${Math.round(total.protein)} g`}</small></button>
       </div>}
     </section>

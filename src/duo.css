@@ -1319,12 +1319,34 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-comida-top b { font-size: 46px; font-weight: 900; line-height: 1; }
 .d-comida-top b small { font-size: 18px; font-weight: 800; opacity: .85; }
 .d-comida-plato { opacity: .9; }
-.d-comida-barra > div { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: 14px; }
-.d-comida-barra > div b { font-size: 16px; font-weight: 900; }
-.d-comida-barra > div small { font-weight: 800; opacity: .85; }
-.d-comida-barra > i { display: block; height: 12px; margin-top: 6px; border-radius: 99px; background: rgba(0, 0, 0, .2); overflow: hidden; }
-.d-comida-barra > i u { display: block; height: 100%; border-radius: 99px; background: var(--d-white); text-decoration: none; }
-.d-comida-barra.llena > i u { background: var(--d-gold); }
+.d-comida-anillos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.d-comida-anillo { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.d-comida-aro { position: relative; width: min(132px, 100%); aspect-ratio: 1; }
+.d-comida-aro svg { width: 100%; height: 100%; display: block; }
+.d-comida-aro circle { fill: none; stroke-width: 10; }
+.d-comida-aro .pista { stroke: rgba(0, 0, 0, .2); }
+.d-comida-aro .avance { stroke: var(--d-white); stroke-linecap: round; transition: stroke-dasharray .5s ease; }
+.d-comida-anillo.llena .avance { stroke: var(--d-gold); }
+.d-comida-anillo.pasado .avance { stroke: var(--d-gold); }
+.d-comida-aro-txt b { white-space: nowrap; }
+.d-comida-tiempo > p span { color: var(--d-faint); letter-spacing: 0; text-transform: none; font-weight: 800; }
+.d-comida-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+.d-comida-dias button { display: grid; justify-items: center; gap: 4px; padding: 6px 0 8px; border: 2px solid transparent; border-radius: 16px; background: transparent; color: var(--d-dim); font: inherit; cursor: pointer; }
+.d-comida-dias button.on { border-color: var(--d-line); background: var(--d-surface); }
+.d-comida-dias small { font-size: 12px; font-weight: 900; color: var(--d-faint); }
+.d-comida-dias button.hoy small { color: var(--d-green-ink); }
+.d-comida-dia-aro { position: relative; width: 38px; height: 38px; display: grid; place-items: center; }
+.d-comida-dia-aro svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.d-comida-dia-aro circle { fill: none; stroke-width: 3.5; }
+.d-comida-dia-aro .pista { stroke: var(--d-line); stroke-dasharray: 3 3; }
+.d-comida-dia-aro .avance { stroke: var(--d-green); stroke-linecap: round; }
+.d-comida-dia-aro b { position: relative; font-size: 14px; font-weight: 900; color: var(--d-ink); }
+.d-comida-aro-txt { position: absolute; inset: 0; display: grid; place-content: center; line-height: 1; }
+.d-comida-aro-txt b { font-size: 30px; font-weight: 900; }
+.d-comida-aro-txt small { margin-top: 2px; font-size: 13px; font-weight: 800; opacity: .85; }
+.d-comida-anillo p { margin: 0; display: grid; gap: 1px; }
+.d-comida-anillo p b { font-size: 15px; font-weight: 900; }
+.d-comida-anillo p span { font-size: 13px; font-weight: 800; opacity: .85; }
 .d-comida-dice { margin: 0; font-size: 15px; font-weight: 800; }
 .d-comida-hero .d-btn.white { justify-self: start; }
 .d-comida-slots { margin-bottom: 10px; }
@@ -1346,13 +1368,34 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-comida-txt b { font-size: 16px; font-weight: 900; }
 .d-comida-txt small { color: var(--d-dim); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .d-comida-lista em { font-style: normal; font-weight: 900; color: var(--d-green-ink); white-space: nowrap; }
-.d-comida-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 4px 0 8px; }
-.d-comida-semana > div { display: grid; justify-items: center; gap: 4px; }
-.d-comida-semana small { color: var(--d-faint); font-weight: 900; font-size: 12px; text-transform: uppercase; }
-.d-comida-semana i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--d-line); background: var(--d-bg); color: var(--d-dim); font-style: normal; font-weight: 900; }
-.d-comida-semana .some i { border-color: var(--d-blue-edge); color: var(--d-blue); }
-.d-comida-semana .hit i { border-color: var(--d-green-lip); background: var(--d-green); color: var(--d-white); }
-.d-comida-semana .today small { color: var(--d-ink); }
+.d-comida-tiempos { list-style: none; margin: 0; padding: 0; display: grid; }
+.d-comida-tiempos > li { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding-bottom: 14px; }
+.d-comida-tiempos > li:last-child { padding-bottom: 0; }
+.d-comida-tiempos > li::before { content: ''; position: absolute; left: 10px; top: 18px; bottom: -2px; width: 2px; background: var(--d-line); }
+.d-comida-tiempos > li:last-child::before { display: none; }
+.d-comida-punto { position: relative; z-index: 1; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 3px solid var(--d-line); background: var(--d-surface); }
+.d-comida-tiempos > li.lleno .d-comida-punto { border-color: var(--d-green-lip); background: var(--d-green); }
+.d-comida-tiempo { display: grid; gap: 8px; min-width: 0; }
+.d-comida-tiempo .d-comida-lista li { padding: 8px; gap: 10px; }
+.d-comida-tiempo .d-comida-lista img, .d-comida-tiempo .d-comida-ico { width: 44px; height: 44px; }
+.d-comida-tiempo .d-comida-txt b { font-size: 15px; line-height: 1.25; }
+.d-comida-tiempo > p { margin: 0; font-size: 13px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--d-faint); line-height: 24px; }
+.d-comida-tiempos > li.lleno .d-comida-tiempo > p { color: var(--d-green-ink); }
+.d-comida-agregar { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 2px dashed var(--d-line); border-radius: 16px; background: transparent; color: var(--d-dim); font: inherit; font-weight: 900; font-size: 15px; cursor: pointer; text-align: left; }
+.d-comida-agregar:active { background: var(--d-bg); }
+.d-comida-agregar svg { color: var(--d-green); }
+.d-comida-grupos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.d-comida-grupos li { display: grid; gap: 6px; }
+.d-comida-grupos li > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.d-comida-grupos span { font-weight: 800; color: var(--d-ink); }
+.d-comida-grupos b { font-weight: 900; color: var(--d-ink); white-space: nowrap; }
+.d-comida-grupos b small { font-weight: 700; color: var(--d-faint); }
+.d-comida-grupos em { display: block; height: 12px; border-radius: 99px; background: var(--d-line); overflow: hidden; }
+.d-comida-grupos em u { display: block; height: 100%; border-radius: 99px; background: var(--d-green); }
+.d-comida-editar { margin-top: 4px; }
+.d-comida-editar > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; min-height: 44px; font-weight: 900; color: var(--d-blue); }
+.d-comida-editar > summary::-webkit-details-marker { display: none; }
+.d-comida-editar[open] > summary { margin-bottom: 8px; }
 .d-comida-datos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 .d-comida-datos li { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: var(--d-bg); }
 .d-comida-datos span { color: var(--d-dim); font-weight: 800; }
@@ -1700,3 +1743,38 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-fin-metas em { display: block; height: 12px; border-radius: 6px; background: var(--d-soft); overflow: hidden; }
 .d-fin-metas u { display: block; height: 100%; border-radius: 6px; background: var(--d-gold); }
 .d-fin-metas small { font-size: 14px; font-weight: 700; color: var(--d-faint); }
+.d-fin strong.neg, .d-fin b.neg { color: var(--d-red); }
+.d-fin-h3-par { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px !important; }
+.d-fin-h3-par b { font-size: 16px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.d-fin-deudas { margin-bottom: 8px; }
+.d-fin-deudas u { background: var(--d-green); }
+.d-fin-deudas strong.pagado { color: var(--d-faint); text-decoration: line-through; }
+.d-fin-deudas li.hoy button { border-color: var(--d-gold); box-shadow: 0 3px 0 var(--d-gold-lip); }
+.d-fin-deudas li.paso button { border-color: var(--d-red); box-shadow: 0 3px 0 var(--d-red-lip); }
+.d-fin-deudas li.paso small { color: var(--d-red); }
+.d-fin-saldadas { margin-top: 4px; }
+.d-fin-saldadas > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 900; color: var(--d-blue); }
+.d-fin-saldadas[open] > summary { margin-bottom: 8px; }
+.d-fin-presu { margin-bottom: 4px; }
+.d-fin-presu li > small { font-size: 13px; font-weight: 800; color: var(--d-faint); }
+.d-fin-presu li.cerca u { background: var(--d-gold); }
+.d-fin-presu li.cerca > small { color: var(--d-gold-lip); }
+.d-fin-presu li.pasado u { background: var(--d-red); }
+.d-fin-presu li.pasado > small { color: var(--d-red); }
+.d-fin-presu-link { justify-self: start; min-height: 40px; }
+.d-fin-abono { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--d-line); border-radius: 18px; background: var(--d-bg); margin-bottom: 4px; }
+.d-fin-abono p { margin: 0; display: grid; gap: 2px; }
+.d-fin-abono p b { font-size: 20px; font-weight: 900; color: var(--d-ink); }
+.d-fin-abono p span { font-size: 14px; font-weight: 700; color: var(--d-faint); }
+.d-fin-abono em { display: block; height: 12px; border-radius: 6px; background: var(--d-soft); overflow: hidden; }
+.d-fin-abono u { display: block; height: 100%; border-radius: 6px; background: var(--d-green); }
+.d-fin-presu-form { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.d-fin-presu-form li { display: grid; grid-template-columns: minmax(0, 1fr) 132px; align-items: center; gap: 10px; }
+.d-fin-presu-form li > span { display: grid; grid-template-columns: 12px minmax(0, 1fr); column-gap: 8px; align-items: center; }
+.d-fin-presu-form li > span i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.d-fin-presu-form b { font-weight: 900; color: var(--d-ink); }
+.d-fin-presu-form small { grid-column: 2; font-size: 12px; font-weight: 700; color: var(--d-faint); }
+.d-fin-presu-form .d-fin-monto .d-input { font-size: 20px; min-height: 52px; }
+.d-fin-presu-form .d-fin-monto .d-input::placeholder { font-size: 16px; }
+.d-fin-presu-form .d-fin-monto i { font-size: 18px; left: 12px; }
+.d-fin-presu-form .d-fin-monto .d-input { padding-left: 30px; }

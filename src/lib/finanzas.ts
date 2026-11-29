@@ -1,4 +1,4 @@
-import { dateKey, linkPago, makeId, type AppData, type Cuenta, type CuentaTipo, type GastoFijo, type MetaAhorro, type Movimiento, type MovTipo } from './model'
+import { dateKey, linkPago, makeId, type AppData, type Cuenta, type CuentaTipo, type Deuda, type DeudaTipo, type GastoFijo, type MetaAhorro, type Movimiento, type MovTipo } from './model'
 
 export const CATEGORIAS_GASTO = ['Comida', 'Súper', 'Transporte', 'Casa y servicios', 'Suscripciones', 'Salud', 'Salidas', 'Compras', 'Negocio', 'Otros'] as const
 export const CATEGORIAS_INGRESO = ['Clientes', 'Ventas', 'Regalo', 'Otros'] as const
@@ -162,7 +162,8 @@ export function cobrarFijos(data: AppData, hoy: string, ahora = Date.now()): App
       if (hay.has(id) || f.saltar?.includes(clave)) continue
       if (data.movimientos.some(m => m.fijo === f.id && claveDe(f, m.day) === clave)) continue
       const existe = !f.cuenta || data.cuentas.some(c => c.id === f.cuenta && !c.archivada)
-      nuevos.push({ id, tipo: 'gasto', monto: f.monto, cuenta: existe ? f.cuenta : '', categoria: f.categoria, nota: f.nombre, day, at: ahora, fijo: f.id, porConfirmar: true })
+      const cuenta = existe ? f.cuenta : ''
+      nuevos.push({ id, tipo: f.tipo === 'ingreso' ? 'ingreso' : 'gasto', monto: f.monto, cuenta, categoria: f.categoria, nota: f.nombre, day, at: ahora, fijo: f.id, porConfirmar: true, ...(cuenta && f.noDescuenta ? { noDescuenta: true } : {}) })
       hay.add(id)
     }
   }
@@ -175,19 +176,21 @@ export function confirmar(data: AppData, id: string): AppData {
   return { ...data, movimientos: data.movimientos.map(m => m.id === id && m.porConfirmar ? (({ porConfirmar: _, ...resto }) => resto)(m) : m) }
 }
 
-export type NuevoMov = { tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; fijo?: string; noDescuenta?: boolean }
+export type NuevoMov = { tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; fijo?: string; noDescuenta?: boolean; deuda?: string }
 export function guardarMov(data: AppData, mov: NuevoMov, id?: string, ahora = Date.now()): AppData {
   const existe = (cid: string | undefined) => !!cid && data.cuentas.some(c => c.id === cid)
   if (mov.monto <= 0 || mov.monto > MAX) return data
   if (mov.tipo === 'mover' ? !existe(mov.cuenta) || !existe(mov.destino) || mov.destino === mov.cuenta : mov.cuenta !== '' && !existe(mov.cuenta)) return data
   const previo = id ? data.movimientos.find(m => m.id === id) : undefined
   const fijo = mov.fijo ?? previo?.fijo
+  const deuda = mov.tipo === 'mover' ? undefined : mov.deuda ?? previo?.deuda
   const fila: Movimiento = {
     id: previo?.id ?? makeId(), tipo: mov.tipo, monto: mov.monto, cuenta: mov.cuenta, day: mov.day, at: previo?.at ?? ahora,
     ...(mov.tipo === 'mover' ? { destino: mov.destino } : { categoria: mov.categoria || 'Otros' }),
     ...(mov.nota?.trim() ? { nota: mov.nota.trim().slice(0, 120) } : {}),
     ...(fijo ? { fijo } : {}),
     ...(mov.tipo !== 'mover' && mov.cuenta && mov.noDescuenta ? { noDescuenta: true } : {}),
+    ...(deuda ? { deuda } : {}),
   }
   return { ...data, movimientos: previo ? data.movimientos.map(m => m.id === previo.id ? fila : m) : [...data.movimientos, fila] }
 }
@@ -219,11 +222,12 @@ export function quitarCuenta(data: AppData, id: string): AppData {
     : { ...data, cuentas: data.cuentas.filter(c => c.id !== id) }
 }
 
-export function guardarFijo(data: AppData, f: { nombre: string; monto: number; cuenta: string; categoria: string; dia: number; link?: string; cada?: 'semana' | 'anio'; mes?: number }, id?: string, ahora = Date.now()): AppData {
+export type NuevoFijo = { nombre: string; monto: number; cuenta: string; categoria: string; dia: number; link?: string; cada?: 'semana' | 'anio'; mes?: number; tipo?: 'ingreso'; noDescuenta?: boolean }
+export function guardarFijo(data: AppData, f: NuevoFijo, id?: string, ahora = Date.now()): AppData {
   const nombre = f.nombre.trim().slice(0, 60)
   if (!nombre || f.monto <= 0 || f.monto > MAX || f.dia < 1 || f.dia > (f.cada === 'semana' ? 7 : 31) || (f.cada === 'anio' && !(f.mes && f.mes >= 1 && f.mes <= 12)) || (f.cuenta !== '' && !data.cuentas.some(c => c.id === f.cuenta))) return data
   const previo = id ? data.fijos.find(x => x.id === id) : undefined
-  const fila: GastoFijo = { id: previo?.id ?? makeId(), nombre, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria || 'Otros', dia: Math.round(f.dia), at: previo?.at ?? ahora, ...(previo?.saltar ? { saltar: previo.saltar } : {}), ...(linkPago(f.link) ? { link: linkPago(f.link) } : {}), ...(f.cada ? { cada: f.cada } : {}), ...(f.cada === 'anio' ? { mes: f.mes } : {}) }
+  const fila: GastoFijo = { id: previo?.id ?? makeId(), nombre, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria || 'Otros', dia: Math.round(f.dia), at: previo?.at ?? ahora, ...(previo?.saltar ? { saltar: previo.saltar } : {}), ...(linkPago(f.link) ? { link: linkPago(f.link) } : {}), ...(f.cada ? { cada: f.cada } : {}), ...(f.cada === 'anio' ? { mes: f.mes } : {}), ...(f.tipo === 'ingreso' ? { tipo: 'ingreso' as const } : {}), ...(f.cuenta && f.noDescuenta ? { noDescuenta: true } : {}) }
   return { ...data, fijos: previo ? data.fijos.map(x => x.id === previo.id ? fila : x) : [...data.fijos, fila] }
 }
 export function quitarFijo(data: AppData, id: string): AppData {
@@ -261,6 +265,64 @@ export function quitarMeta(data: AppData, id: string): AppData {
 export function fechasFijos(data: AppData, hoy: string, dias = 45): string[] {
   const hasta = masDias(hoy, dias)
   const out = new Set<string>()
-  for (const f of data.fijos) for (const day of ocurrencias(f, hoy, hasta)) if (!f.saltar?.includes(claveDe(f, day))) out.add(day)
+  for (const f of data.fijos) if (f.tipo !== 'ingreso') for (const day of ocurrencias(f, hoy, hasta)) if (!f.saltar?.includes(claveDe(f, day))) out.add(day)
   return [...out].sort().slice(0, 40)
+}
+
+export function fechasCobros(data: AppData, hoy: string, dias = 45): string[] {
+  const hasta = masDias(hoy, dias)
+  const out = new Set<string>()
+  for (const f of data.fijos) if (f.tipo === 'ingreso') for (const day of ocurrencias(f, hoy, hasta)) if (!f.saltar?.includes(claveDe(f, day))) out.add(day)
+  for (const e of deudasCon(data, 'meDeben')) if (e.deuda.fecha && e.pendiente > 0 && e.deuda.fecha >= hoy && e.deuda.fecha <= hasta) out.add(e.deuda.fecha)
+  return [...out].sort().slice(0, 40)
+}
+export function fechasPagos(data: AppData, hoy: string, dias = 45): string[] {
+  const hasta = masDias(hoy, dias)
+  return [...new Set(deudasCon(data, 'debo').filter(e => e.deuda.fecha && e.pendiente > 0 && e.deuda.fecha >= hoy && e.deuda.fecha <= hasta).map(e => e.deuda.fecha!))].sort().slice(0, 40)
+}
+
+export type EstadoDeuda = { deuda: Deuda; pagado: number; pendiente: number; pct: number }
+export function estadoDeuda(data: AppData, d: Deuda): EstadoDeuda {
+  const tipo: MovTipo = d.tipo === 'meDeben' ? 'ingreso' : 'gasto'
+  const pagado = data.movimientos.reduce((s, m) => s + (m.deuda === d.id && m.tipo === tipo ? m.monto : 0), 0)
+  return { deuda: d, pagado, pendiente: Math.max(0, d.monto - pagado), pct: Math.min(100, Math.floor(pagado / d.monto * 100)) }
+}
+function deudasCon(data: AppData, tipo: DeudaTipo): EstadoDeuda[] {
+  return data.deudas.filter(d => d.tipo === tipo).map(d => estadoDeuda(data, d))
+}
+export type Deudas = { meDeben: EstadoDeuda[]; debo: EstadoDeuda[]; saldadas: EstadoDeuda[]; teDeben: number; debes: number }
+export function deudas(data: AppData): Deudas {
+  const todas = data.deudas.map(d => estadoDeuda(data, d))
+  const orden = (a: EstadoDeuda, b: EstadoDeuda) => (a.deuda.fecha ?? '9999').localeCompare(b.deuda.fecha ?? '9999') || b.pendiente - a.pendiente || a.deuda.quien.localeCompare(b.deuda.quien)
+  const meDeben = todas.filter(e => e.deuda.tipo === 'meDeben' && e.pendiente > 0).sort(orden)
+  const debo = todas.filter(e => e.deuda.tipo === 'debo' && e.pendiente > 0).sort(orden)
+  return { meDeben, debo, saldadas: todas.filter(e => e.pendiente === 0).sort((a, b) => b.deuda.at - a.deuda.at), teDeben: meDeben.reduce((s, e) => s + e.pendiente, 0), debes: debo.reduce((s, e) => s + e.pendiente, 0) }
+}
+export function guardarDeuda(data: AppData, d: { tipo: DeudaTipo; quien: string; monto: number; nota?: string; fecha?: string }, id?: string, ahora = Date.now()): AppData {
+  const quien = d.quien.trim().slice(0, 60)
+  if (!quien || d.monto <= 0 || d.monto > MAX || (d.tipo !== 'meDeben' && d.tipo !== 'debo')) return data
+  const previa = id ? data.deudas.find(x => x.id === id) : undefined
+  const fila: Deuda = { id: previa?.id ?? makeId(), tipo: d.tipo, quien, monto: d.monto, at: previa?.at ?? ahora, ...(d.nota?.trim() ? { nota: d.nota.trim().slice(0, 120) } : {}), ...(d.fecha && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) ? { fecha: d.fecha } : {}) }
+  return { ...data, deudas: previa ? data.deudas.map(x => x.id === previa.id ? fila : x) : [...data.deudas, fila] }
+}
+export function quitarDeuda(data: AppData, id: string): AppData {
+  return { ...data, deudas: data.deudas.filter(d => d.id !== id) }
+}
+
+export type Presupuesto = { categoria: string; tope: number; gastado: number; pct: number; estado: 'bien' | 'cerca' | 'pasado' }
+export function presupuestoMes(data: AppData, mes: string): Presupuesto[] {
+  const topes = data.settings.presupuestos ?? {}
+  const gastado = new Map<string, number>()
+  for (const m of data.movimientos) if (m.tipo === 'gasto' && mesDe(m.day) === mes) { const k = m.categoria ?? 'Otros'; gastado.set(k, (gastado.get(k) ?? 0) + m.monto) }
+  const orden = (c: string) => { const i = (CATEGORIAS_GASTO as readonly string[]).indexOf(c); return i < 0 ? 99 : i }
+  return Object.entries(topes).map(([categoria, tope]) => {
+    const g = gastado.get(categoria) ?? 0
+    const pct = Math.floor(g / tope * 100)
+    return { categoria, tope, gastado: g, pct, estado: g > tope ? 'pasado' as const : pct >= 80 ? 'cerca' as const : 'bien' as const }
+  }).sort((a, b) => orden(a.categoria) - orden(b.categoria) || a.categoria.localeCompare(b.categoria))
+}
+export function guardarPresupuestos(data: AppData, topes: Record<string, number>): AppData {
+  const limpio = Object.fromEntries(Object.entries(topes).filter(([k, v]) => k.length > 0 && k.length <= 40 && Number.isSafeInteger(v) && v > 0 && v <= MAX))
+  const { presupuestos: _, ...resto } = data.settings
+  return { ...data, settings: Object.keys(limpio).length ? { ...resto, presupuestos: limpio } : resto }
 }

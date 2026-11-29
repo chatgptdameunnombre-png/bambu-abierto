@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { dateKey, modulesOf, type AppData } from './lib/model'
-import { borrarWidget, cuenta, estadoAvisos, fijosAvisos, guardarWidget, misRetos, urlWidget } from './lib/firebase'
-import { fechasFijos } from './lib/finanzas'
+import { borrarWidget, cuenta, deudasAvisos, estadoAvisos, fijosAvisos, guardarWidget, misRetos, urlWidget } from './lib/firebase'
+import { fechasCobros, fechasFijos, fechasPagos } from './lib/finanzas'
 import { estadoReto } from './lib/retos'
 import { ESTILOS_WIDGET, estadoParaAvisos, estadoWidget, scriptWidget, type EstiloWidget } from './lib/widget'
 import { AvisoTarde, activar, apagar, estado, type Estado } from './lib/avisos'
@@ -44,6 +44,8 @@ export function usePublicarEstado(data: AppData, uid: string | undefined) {
         if (leer('bambu.avisos.ultimo') !== k) estadoAvisos(uid, e).then(() => guardar('bambu.avisos.ultimo', k)).catch(() => undefined)
         const fijos = modulesOf(data.settings).money ? fechasFijos(data, hoy) : [], kf = `${uid}|${fijos.join(',')}`
         if (leer('bambu.avisos.fijos') !== kf) fijosAvisos(uid, fijos).then(() => guardar('bambu.avisos.fijos', kf)).catch(() => undefined)
+        const dinero = modulesOf(data.settings).money, cobros = dinero ? fechasCobros(data, hoy) : [], pagos = dinero ? fechasPagos(data, hoy) : [], kd = `${uid}|${cobros.join(',')}|${pagos.join(',')}`
+        if (leer('bambu.avisos.deudas') !== kd) deudasAvisos(uid, cobros, pagos).then(() => guardar('bambu.avisos.deudas', kd)).catch(() => undefined)
       }
     }, 3000)
     return () => window.clearTimeout(t)

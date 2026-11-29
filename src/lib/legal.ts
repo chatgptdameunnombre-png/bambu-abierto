@@ -21,7 +21,7 @@ export function avisoPrivacidad(): Documento {
       'De identificación y contacto: tu nombre o apodo, tu correo y, si entras con Google, el nombre y correo que Google comparte.',
       'De uso de la app: hábitos, tareas, lecturas, rutinas, series, récords, XP, rachas, minutos de redes, amigos, ligas y retos.',
       'De salud y bienestar (datos sensibles): ejercicio que haces, repeticiones y tiempos, y, si los registras, peso, medidas, comida y horas de sueño.',
-      'Financieros, solo si prendes Finanzas: tus cuentas (efectivo, débito, crédito y ahorro) con su saldo y los gastos, ingresos y gastos fijos que anotes. Solo tú los ves: no salen en tu perfil, amigos ni tablas. No nos conectamos a tu banco y nunca te pedimos números de tarjeta ni contraseñas.',
+      'Financieros, solo si prendes Finanzas: tus cuentas (efectivo, débito, crédito y ahorro) con su saldo, los gastos, ingresos y fijos que anotes, lo que te deben o debes y tus presupuestos. Solo tú los ves: no salen en tu perfil, amigos ni tablas. No nos conectamos a tu banco y nunca te pedimos números de tarjeta ni contraseñas.',
       'Técnicos: la zona horaria, el identificador para mandarte avisos si los prendes y la información que el navegador guarda en tu teléfono para que la app funcione.',
       'Cámara: la imagen se analiza en tu teléfono y nunca se guarda ni se envía. Solo se guarda el resultado (por ejemplo, 20 lagartijas o 45 segundos).',
       'Las fotos de progreso que tomes se quedan en tu teléfono.',

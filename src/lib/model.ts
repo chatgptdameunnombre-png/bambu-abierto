@@ -129,6 +129,7 @@ export type Settings = {
   finanzasClave?: ClaveFin
   finanzasGoogle?: boolean
   finanzasPideGoogle?: boolean
+  presupuestos?: Record<string, number>
   chin2811?: boolean
   hoyNo?: { day: string; names: string[] }
 }
@@ -138,8 +139,10 @@ export type Profile = { name: string; onboardingComplete: boolean; north?: strin
 export type CuentaTipo = 'efectivo' | 'debito' | 'credito' | 'ahorro'
 export type Cuenta = { id: string; nombre: string; tipo: CuentaTipo; inicial: number; orden: number; at: number; archivada?: boolean; sinSaldo?: boolean }
 export type MovTipo = 'gasto' | 'ingreso' | 'mover'
-export type Movimiento = { id: string; tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; at: number; fijo?: string; noDescuenta?: boolean; porConfirmar?: boolean }
-export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number; saltar?: string[]; link?: string; cada?: 'semana' | 'anio'; mes?: number }
+export type Movimiento = { id: string; tipo: MovTipo; monto: number; cuenta: string; destino?: string; categoria?: string; nota?: string; day: string; at: number; fijo?: string; noDescuenta?: boolean; porConfirmar?: boolean; deuda?: string }
+export type GastoFijo = { id: string; nombre: string; monto: number; cuenta: string; categoria: string; dia: number; at: number; saltar?: string[]; link?: string; cada?: 'semana' | 'anio'; mes?: number; tipo?: 'ingreso'; noDescuenta?: boolean }
+export type DeudaTipo = 'meDeben' | 'debo'
+export type Deuda = { id: string; tipo: DeudaTipo; quien: string; monto: number; nota?: string; fecha?: string; at: number }
 export type MetaAhorro = { id: string; nombre: string; objetivo: number; cuenta?: string; llevas?: number; fecha?: string; at: number }
 export type AppData = {
   version: 2; schemaRevision: 3; profile: Profile; settings: Settings
@@ -149,7 +152,7 @@ export type AppData = {
   sets: TrainingSet[]; activities: Activity[]; checkins: Checkin[]; body: BodyLog[]; exercises: CustomExercise[]
   meals: Meal[]
   training: Training[]
-  cuentas: Cuenta[]; movimientos: Movimiento[]; fijos: GastoFijo[]; ahorros: MetaAhorro[]
+  cuentas: Cuenta[]; movimientos: Movimiento[]; fijos: GastoFijo[]; ahorros: MetaAhorro[]; deudas: Deuda[]
   activeFocus: ActiveFocus | null; activeReading: ActiveReading | null; activeWorkout: ActiveWorkout | null
   savedAt?: number
 }
@@ -197,7 +200,7 @@ export const EMPTY_DATA: AppData = {
   version: 2, schemaRevision: 3, profile: { name: '', onboardingComplete: false }, settings: DEFAULT_SETTINGS,
   habits: {}, reading: [], bible: [], works: [], focus: [], tasks: [],
   sets: [], activities: [], checkins: [], body: [], exercises: [], meals: [], training: [],
-  cuentas: [], movimientos: [], fijos: [], ahorros: [],
+  cuentas: [], movimientos: [], fijos: [], ahorros: [], deudas: [],
   activeFocus: null, activeReading: null, activeWorkout: null,
 }
 
@@ -384,7 +387,7 @@ export function cleanMovimientoRow(value: Rec): Movimiento | null {
   if (!id || !tipo || monto === undefined || !isDay(value.day)) return null
   const destino = tipo === 'mover' ? cleanText(value.destino, 160) : ''
   if (tipo === 'mover' && (!cuenta || !destino || destino === cuenta)) return null
-  return compact({ id, tipo, monto, cuenta, destino: destino || undefined, categoria: tipo === 'mover' ? undefined : cleanText(value.categoria, 40) || undefined, nota: cleanText(value.nota, 120) || undefined, day: value.day, at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`), fijo: cleanText(value.fijo, 160) || undefined, noDescuenta: tipo !== 'mover' && cuenta && value.noDescuenta === true ? true : undefined, porConfirmar: value.porConfirmar === true ? true : undefined }) as Movimiento
+  return compact({ id, tipo, monto, cuenta, destino: destino || undefined, categoria: tipo === 'mover' ? undefined : cleanText(value.categoria, 40) || undefined, nota: cleanText(value.nota, 120) || undefined, day: value.day, at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`), fijo: cleanText(value.fijo, 160) || undefined, noDescuenta: tipo !== 'mover' && cuenta && value.noDescuenta === true ? true : undefined, porConfirmar: value.porConfirmar === true ? true : undefined, deuda: tipo !== 'mover' ? cleanText(value.deuda, 160) || undefined : undefined }) as Movimiento
 }
 export function cleanFijoRow(value: Rec): GastoFijo | null {
   const cada = value.cada === 'semana' || value.cada === 'anio' ? value.cada : undefined
@@ -392,7 +395,19 @@ export function cleanFijoRow(value: Rec): GastoFijo | null {
   const mes = cada === 'anio' ? int(value.mes, 1, 12) : undefined
   if (!id || !nombre || monto === undefined || dia === undefined || (cada === 'anio' && mes === undefined)) return null
   const saltar = Array.isArray(value.saltar) ? [...new Set(value.saltar.filter((m): m is string => typeof m === 'string' && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(m)))].sort().slice(-60) : []
-  return compact({ id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0, saltar: saltar.length ? saltar : undefined, link: linkPago(value.link), cada, mes }) as GastoFijo
+  return compact({ id, nombre, monto, cuenta, categoria: cleanText(value.categoria, 40) || 'Otros', dia, at: stamp(value.at) ?? 0, saltar: saltar.length ? saltar : undefined, link: linkPago(value.link), cada, mes, tipo: value.tipo === 'ingreso' ? 'ingreso' : undefined, noDescuenta: cuenta && value.noDescuenta === true ? true : undefined }) as GastoFijo
+}
+export function cleanDeudaRow(value: Rec): Deuda | null {
+  const id = idOf(value), quien = cleanText(value.quien, 60), monto = centavos(value.monto, 1)
+  const tipo = value.tipo === 'meDeben' || value.tipo === 'debo' ? value.tipo : null
+  if (!id || !quien || !tipo || monto === undefined) return null
+  return compact({ id, tipo, quien, monto, nota: cleanText(value.nota, 120) || undefined, fecha: isDay(value.fecha) ? value.fecha : undefined, at: stamp(value.at) ?? 0 }) as Deuda
+}
+function cleanPresupuestos(v: unknown): Record<string, number> | undefined {
+  if (!isRecord(v)) return undefined
+  const out: Record<string, number> = {}
+  for (const [k, m] of Object.entries(v).slice(0, 30)) { const c = centavos(m, 1); if (k.length > 0 && k.length <= 40 && c !== undefined) out[k] = c }
+  return Object.keys(out).length ? out : undefined
 }
 export function cleanAhorroRow(value: Rec): MetaAhorro | null {
   const id = idOf(value), nombre = cleanText(value.nombre, 60), objetivo = centavos(value.objetivo, 1)
@@ -570,6 +585,7 @@ export function cleanSettings(value: unknown): Settings {
     finanzasGoogle: v.finanzasGoogle === true && !cleanClave(v.finanzasClave) ? true : undefined,
     finanzasPideGoogle: v.finanzasPideGoogle === true && v.finanzasGoogle !== true && !cleanClave(v.finanzasClave) ? true : undefined,
     chin2811: v.chin2811 === true ? true : undefined,
+    presupuestos: cleanPresupuestos(v.presupuestos),
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     tablas: cleanTablas(v.tablas),
     amigos: cleanAmigos(v.amigos),
@@ -621,6 +637,7 @@ export function normalizeData(value: unknown): AppData {
     movimientos: dedupe(list(value.movimientos, 100000, cleanMovimientoRow)),
     fijos: dedupe(list(value.fijos, 100, cleanFijoRow)),
     ahorros: dedupe(list(value.ahorros, 50, cleanAhorroRow)),
+    deudas: dedupe(list(value.deudas, 200, cleanDeudaRow)),
     activeFocus: cleanActiveFocus(value.activeFocus),
     activeReading: cleanActiveReading(value.activeReading),
     activeWorkout: cleanActiveWorkout(value.activeWorkout),

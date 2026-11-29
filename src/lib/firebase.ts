@@ -415,6 +415,9 @@ export async function estadoAvisos(uid: string, e: EstadoAvisos): Promise<void> 
 export async function fijosAvisos(uid: string, fijos: string[]): Promise<void> {
   await conToken(`${DOCS}:commit`, { writes: [{ update: { name: `${ROOT}/bambu_avisos/${uid}`, fields: toFields({ fijos }) }, updateMask: { fieldPaths: ['fijos'] }, currentDocument: { exists: true }, updateTransforms: stamp }] })
 }
+export async function deudasAvisos(uid: string, cobros: string[], pagos: string[]): Promise<void> {
+  await conToken(`${DOCS}:commit`, { writes: [{ update: { name: `${ROOT}/bambu_avisos/${uid}`, fields: toFields({ cobros, pagos }) }, updateMask: { fieldPaths: ['cobros', 'pagos'] }, currentDocument: { exists: true }, updateTransforms: stamp }] })
+}
 export function avisarFinPase(hasta: number): void {
   const s = actual
   if (!s) return

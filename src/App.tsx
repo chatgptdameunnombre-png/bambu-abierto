@@ -628,7 +628,7 @@ export default function App() {
       {pill()}
     </aside>
     <main className="main">
-      <header className="top" aria-label={lost ? 'No encontrada' : labelOf(page)}><StatsBar data={data} go={go} /><button type="button" className={`top-gear ${page === 'Ajustes' ? 'on' : ''}`} aria-label="Ajustes" onClick={() => go('Ajustes')}><DuoIcon name="engrane" size={30} /></button></header>
+      <header className="top" aria-label={lost ? 'No encontrada' : labelOf(page)}><StatsBar data={data} go={go} /><button type="button" className={`top-gear ${page === 'Ajustes' ? 'on' : ''} ${enMas.length ? 'en-mas' : ''}`} aria-label="Ajustes" onClick={() => go('Ajustes')}><DuoIcon name="engrane" size={30} /></button></header>
       <div className="page">
         {!online && <OfflineBanner pending={status?.pending ?? 0} cloud={cloudConfigured} />}
         <PaseAbierto data={data} commit={commit} onMessage={t => message(t)} />
@@ -650,9 +650,9 @@ export default function App() {
         <footer className="foot">Lo que repites echa raíces.</footer>
       </div>
     </main>
-    <nav className="bottom-nav d-nav" aria-label="Secciones principales">{enMas.length > 0 && <button type="button" className={`nav-mas ${enMas.some(n => n.id === page) ? 'on' : ''}`} aria-label="Más secciones" aria-expanded={masAbierto} onClick={() => setMasAbierto(true)}><DuoIcon name="menu" size={34} /><span>Más</span>{enMas.some(n => live[n.id]) && <i className="live-dot" />}</button>}{enBarra.map(n => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</nav>
+    <nav className="bottom-nav d-nav" aria-label="Secciones principales">{enMas.length > 0 && <button type="button" className={`nav-mas ${enMas.some(n => n.id === page) || page === 'Ajustes' ? 'on' : ''}`} aria-label="Más secciones" aria-expanded={masAbierto} onClick={() => setMasAbierto(true)}><DuoIcon name="menu" size={34} /><span>Más</span>{enMas.some(n => live[n.id]) && <i className="live-dot" />}</button>}{enBarra.map(n => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</nav>
     {masAbierto && <Sheet title="Más secciones" onClose={() => setMasAbierto(false)}>
-      <div className="d-mas">{enMas.map(n => <button key={n.id} type="button" className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => { setMasAbierto(false); go(n.id) }}><DuoIcon name={n.icon} size={40} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</div>
+      <div className="d-mas">{[...enMas, ...NAV.filter(n => n.id === 'Ajustes')].map(n => <button key={n.id} type="button" className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => { setMasAbierto(false); go(n.id) }}><DuoIcon name={n.icon} size={40} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</div>
     </Sheet>}
     <AudioMiniPlayer />
     <StretchHost data={data} commit={commit} onMessage={message} boot={BOOT_STRETCH} />

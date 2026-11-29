@@ -66,6 +66,7 @@ Commits del sitio donde se publicó cada cambio.
 | `0095266` (28-nov) | Barra de abajo: si hay más de 5 secciones, 4 a la vista y ☰ Más con las demás. Finanzas: gráfica de los últimos 6 meses (entró y salió) y metas de ahorro con avance, cuánto falta y cuánto apartar al mes. Aviso al teléfono a las 9 am el día que toca un gasto fijo (al servidor solo llegan fechas). |
 | `2a3d9ce` (28-nov) | Ajustes dentro de ☰ Más; en el celular el engrane de arriba se quita cuando hay ☰ y la barra de arriba (racha, XP, minutos, nivel) se ve más grande. |
 | `448a526` (28-nov) | De vuelta como estaba: engrane arriba y tamaño de antes; Ajustes fuera de ☰ Más. |
+| `4a31aca` (28-nov) | Comida al estilo de las apps de calorías: semana arriba para ver y llenar días pasados, anillos con lo que te queda, total por tiempo, estadísticas de 7 días, gráfica de 7 o 30 días y qué grupos comes más. Finanzas: me deben y debo (pagos en partes, aviso el día de cobrar o pagar), presupuesto por categoría (cuidado desde 80%, rojo al pasarte) e ingresos fijos que preguntan si te llegaron. |
 
 ## Decisiones de Kiki
 

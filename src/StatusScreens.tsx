@@ -21,7 +21,7 @@ export function LoadingScreen({ text }: { text: string }) {
   useEffect(() => { const t = window.setInterval(() => setSeconds(s => s + 1), 1000); return () => window.clearInterval(t) }, [])
   const tip = WHILE_YOU_WAIT[Math.floor(seconds / 5) % WHILE_YOU_WAIT.length]
   return <main className="status-screen loading" aria-busy="true">
-    <div className="grow-mark" aria-hidden="true"><img src="brote.svg" alt="" width="96" height="96" /></div>
+    <div className="grow-mark grow-brote" aria-hidden="true"><BroteArt mood="feliz" size={110} salta={false} /></div>
     <p role="status">{text}</p>
     {seconds >= 6 && <>
       <p className="status-slow">Está tardando más de lo normal. Lo de este teléfono sigue a salvo.</p>

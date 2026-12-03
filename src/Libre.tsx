@@ -9,7 +9,8 @@ import { DuoIcon } from './DuoIcons'
 import { conCamara } from './lib/minutos'
 import { BotonCamara, CamaraValor, GanarMinutos } from './Candado'
 import { Sheet } from './Sheet'
-import { wodDe, wodTexto } from './lib/wod'
+import { wodCorto, wodDe, wodTexto } from './lib/wod'
+import { WodReloj } from './WodReloj'
 import { esCamara, tipoDe } from './lib/conteo'
 
 type Commit = (update: (d: AppData) => AppData) => void
@@ -28,8 +29,11 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
   const today = dateKey()
   const rec = records(data, undefined, true).get(ex.name)
   const todaySets = data.sets.filter(s => s.day === today && s.exercise === ex.name).sort((a, b) => a.at - b.at)
+  const wod = wodDe(ex.name)
+  const ver = (v: number) => wod ? wodCorto(wod, v) : String(v)
+  const [reloj, setReloj] = useState(false)
   const lastVal = todaySets.at(-1)?.reps ?? rec?.best ?? (ex.target || 10)
-  const [count, setCount] = useState(ex.kind === 'seconds' ? 0 : lastVal)
+  const [count, setCount] = useState(ex.kind === 'seconds' || wod ? 0 : lastVal)
   const [timer, setTimer] = useState<{ startedAt: number | null; before: number }>({ startedAt: null, before: 0 })
   const [prepUntil, setPrepUntil] = useState<number | null>(null)
   const [flash, setFlash] = useState<{ title: string; text: string; record: boolean } | null>(null)
@@ -78,7 +82,7 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
     if (challenge) { rewardSound(true); celebrate({ kind: 'achievement', title: '¡Reto de la semana cumplido!', text: `${ex.name}: ${value}${unit}. +${CHALLENGE_XP} XP` }) }
     else if (isRecord) { rewardSound(true); celebrate({ kind: 'record', title: '¡Nuevo récord!', text: `${ex.name}: ${value}${unit}. Antes ${before!.best}${unit}.` }) }
     else haptic([15, 30, 15])
-    setFlash({ title: isRecord ? '¡Nuevo récord!' : camara && !before ? '¡Primer récord oficial!' : 'Serie guardada', text: `${wodDe(ex.name) ? `${wodTexto(wodDe(ex.name)!, value)} (${value} reps)` : `${value}${unit}`} · +${XP.set} XP${challenge ? ` · +${CHALLENGE_XP} XP del reto` : ''} · ${ghostLine(value, ghost, unit)}${!camara && esCamara(ex.name, ex.kind) ? ' · Récords y retos solo cuentan con la cámara' : ''}`, record: isRecord || challenge })
+    setFlash({ title: isRecord ? '¡Nuevo récord!' : camara && !before ? '¡Primer récord oficial!' : 'Serie guardada', text: `${wod ? `${wodTexto(wod, value)} (${value} reps)` : `${value}${unit}`} · +${XP.set} XP${challenge ? ` · +${CHALLENGE_XP} XP del reto` : ''} · ${ghostLine(value, ghost, unit)}${!camara && esCamara(ex.name, ex.kind) ? ' · Récords y retos solo cuentan con la cámara' : ''}`, record: isRecord || challenge })
   }
   function undo() {
     commit(d => undoLast(d, today, ex.name))
@@ -94,13 +98,24 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
     <div className="d-run-body">
       <p className="d-eyebrow">{ex.group}</p>
       <h2 className="d-run-title">{ex.name}</h2>
-      <span className="d-rec-chip"><DuoIcon name="estrella" size={20} />{rec ? `Récord: ${rec.best}${rec.kind === 'seconds' ? ' s' : ''}` : 'Sin récord todavía'}</span>
-      {ghost && <div className="d-race">
-        <div className={mine >= ghost.value ? 'win' : ''}><span>Tú hoy</span><i><em style={{ width: `${mine / top * 100}%` }} /></i><b>{mine}</b></div>
-        <div className="ghost"><span><DuoIcon name="fantasma" size={18} />Fantasma</span><i><em style={{ width: `${ghost.value / top * 100}%` }} /></i><b>{ghost.value}</b></div>
-        <small className="d-race-note">Tu fantasma es tu mejor serie {['hoy', 'ayer'].includes(fmtDay(ghost.day)) ? `de ${fmtDay(ghost.day)}` : `del ${fmtDay(ghost.day)}`}.</small>
+      <span className="d-rec-chip"><DuoIcon name="estrella" size={20} />{rec ? `Récord: ${wod ? wodTexto(wod, rec.best) : `${rec.best}${rec.kind === 'seconds' ? ' s' : ''}`}` : 'Sin récord todavía'}</span>
+      {ghost && (mine > ghost.value
+        ? <div className="d-race solo">
+          <div className="win"><span>Tú hoy</span><i><em style={{ width: '100%' }} /></i><b>{ver(mine)}</b></div>
+          <small className="d-race-note win">¡Superaste a tu fantasma ({ver(ghost.value)})!</small>
+        </div>
+        : <div className="d-race">
+          <div className={mine >= ghost.value ? 'win' : ''}><span>Tú hoy</span><i><em style={{ width: `${mine / top * 100}%` }} /></i><b>{ver(mine)}</b></div>
+          <div className="ghost"><span><DuoIcon name="fantasma" size={18} />Fantasma</span><i><em style={{ width: `${ghost.value / top * 100}%` }} /></i><b>{ver(ghost.value)}</b></div>
+          <small className="d-race-note">Tu fantasma es tu mejor serie {['hoy', 'ayer'].includes(fmtDay(ghost.day)) ? `de ${fmtDay(ghost.day)}` : `del ${fmtDay(ghost.day)}`}.</small>
+        </div>)}
+      {wod && !flash && <div className="d-wod-ops">
+        <p className="d-run-target">{Math.round(wod.seg / 60)} min · 1 ronda = {wod.partes.map(p => `${p.reps} ${p.ej.toLowerCase()}`).join(', ')}</p>
+        <button type="button" className="d-btn blue wide d-cam-open" onClick={() => { haptic(8); setCam(true) }}><DuoIcon name="camara" size={26} />Con cámara</button>
+        <button type="button" className="d-btn white wide" onClick={() => { haptic(8); setReloj(true) }}><DuoIcon name="reloj" size={26} />Con reloj</button>
+        <p className="d-hint">Con cámara las rondas se marcan solas. Con reloj las marcas tú.</p>
       </div>}
-      {ex.kind !== 'seconds' && <>
+      {ex.kind !== 'seconds' && !wod && <>
         <div className="d-adjust">
           <button type="button" className="d-btn white" onClick={() => setCount(c => Math.max(0, c - 1))} aria-label="Menos uno">−</button>
           <button type="button" className="d-dial green small tap" onClick={() => { haptic(8); setCount(c => Math.min(999, c + 1)) }} aria-label={`${count} repeticiones. Toca para sumar una`}><strong>{count}</strong><small>toca +1</small></button>
@@ -113,8 +128,8 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
         : <button type="button" className={`d-dial blue tap ${running ? 'live' : ''}`} onClick={holdTap} aria-label={running ? 'Pausar' : 'Empezar'}>
           <Ring frac={beat ? elapsed / beat : 0} /><strong>{elapsed}</strong><small>{beat ? (elapsed > beat ? '¡récord!' : `récord ${beat} s`) : 'segundos'}</small>
         </button>)}
-      {!flash && <BotonCamara ej={ex.name} kind={ex.kind} onClick={() => setCam(true)} />}
-      {todaySets.length > 0 && <div className="d-today-sets"><span className="d-today-label">Hoy</span>{todaySets.map((s, i) => <span key={s.id} className={(s.seconds ?? s.reps ?? 0) === todayBest ? 'best' : ''}><small>{esNotaCamara(s.note) ? 'Cámara' : `Serie ${i + 1}`}</small><b>{s.seconds !== undefined ? `${s.seconds} s` : s.reps}</b></span>)}</div>}
+      {!flash && !wod && <BotonCamara ej={ex.name} kind={ex.kind} onClick={() => setCam(true)} />}
+      {todaySets.length > 0 && <div className="d-today-sets"><span className="d-today-label">Hoy</span>{todaySets.map((s, i) => <span key={s.id} className={(s.seconds ?? s.reps ?? 0) === todayBest ? 'best' : ''}><small>{esNotaCamara(s.note) ? 'Cámara' : `Serie ${i + 1}`}</small><b>{s.seconds !== undefined ? `${s.seconds} s` : ver(s.reps ?? 0)}</b></span>)}</div>}
     </div>
     {flash ? <footer className={`d-feedback ${flash.record ? 'gold' : ''}`}>
       <div className="d-feedback-row">
@@ -126,7 +141,7 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
         <button type="button" className="d-btn white" onClick={onClose}>Otro ejercicio</button>
         <button type="button" className="d-btn green wide" onClick={() => setFlash(null)}>Otra serie</button>
       </div>
-    </footer> : <footer className="d-run-foot">
+    </footer> : wod ? null : <footer className="d-run-foot">
       {ex.kind !== 'seconds' ? <button type="button" className="d-btn green wide" disabled={count <= 0} onClick={() => save(count)}>Guardar {count}</button>
         : prepUntil !== null ? <div className="d-row2"><button type="button" className="d-btn white" onClick={() => setPrepUntil(null)}>Cancelar</button><button type="button" className="d-btn green wide" onClick={() => setPrepUntil(Date.now())}>Ya estoy</button></div>
           : <div className="d-row2">
@@ -136,10 +151,11 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
           </div>}
     </footer>}
     {cam && <CamaraValor ej={ex.name} kind={ex.kind} onCerrar={() => setCam(false)} onValor={v => { setCam(false); save(v, true) }} />}
+    {reloj && wod && <WodReloj wod={wod} onCerrar={() => setReloj(false)} onGuardar={v => { setReloj(false); save(v) }} />}
   </div>
 }
 
-export function LibrePage({ data, commit, onAmigos }: { data: AppData; commit: Commit; onAmigos?: () => void }) {
+export function LibrePage({ data, commit, onAmigos, onRetos, retosToca = 0 }: { data: AppData; commit: Commit; onAmigos?: () => void; onRetos?: () => void; retosToca?: number }) {
   const today = dateKey()
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('Todos')
@@ -171,6 +187,11 @@ export function LibrePage({ data, commit, onAmigos }: { data: AppData; commit: C
         <b>Tablas con amigos</b>
         <small>Liga de amigos</small>
       </button>}
+      {onRetos && <button type="button" className="d-libre-big green ancho" onClick={() => { haptic(8); onRetos() }}>
+        <DuoIcon name="trofeo" size={34} />
+        <span><b>Desafiar amigos</b><small>{retosToca > 0 ? `${retosToca} ${retosToca === 1 ? 'reto te espera' : 'retos te esperan'}` : 'Repeticiones, aguante o Cindy con cámara'}</small></span>
+        {retosToca > 0 && <i className="d-libre-aviso" aria-hidden="true">{retosToca}</i>}
+      </button>}
     </div>
 
     <div className={`d-card d-challenge ${ch?.doneDay ? 'done' : ''}`}>
@@ -191,7 +212,7 @@ export function LibrePage({ data, commit, onAmigos }: { data: AppData; commit: C
         const r = recs.get(e.name)
         return <li key={e.name}><button type="button" className="d-ex-row" onClick={() => abrir(e)}>
           <span className={`d-ex-icon ${e.kind}`}><DuoIcon name={e.kind === 'seconds' ? 'reloj' : 'pesa'} size={28} /></span>
-          <span className="d-ex-text"><b>{e.name}</b><small>{e.group}{r ? ` · récord ${r.best}${r.kind === 'seconds' ? ' s' : ''}` : ''}</small></span>
+          <span className="d-ex-text"><b>{e.name}</b><small>{e.group}{r ? ` · récord ${wodDe(e.name) ? wodTexto(wodDe(e.name)!, r.best) : `${r.best}${r.kind === 'seconds' ? ' s' : ''}`}` : ''}</small></span>
           <span className="d-go">›</span>
         </button></li>
       })}</ul>
@@ -207,7 +228,7 @@ export function LibrePage({ data, commit, onAmigos }: { data: AppData; commit: C
       <p className="d-hint left">Récords oficiales: solo cuentan las series hechas con la cámara. Toca uno para superarlo.</p>
       {table.length ? <div className="d-rec-list">{(all ? table : table.slice(0, 12)).map(r => <div className="d-rec-row" key={r.name}>
         <span><b>{r.name}</b><small>{r.sets} {r.sets === 1 ? 'serie' : 'series'} · última {fmtDay(r.last)}</small></span>
-        <em>{r.best}{r.kind === 'seconds' ? ' s' : ''}</em>
+        <em>{wodDe(r.name) ? wodCorto(wodDe(r.name)!, r.best) : `${r.best}${r.kind === 'seconds' ? ' s' : ''}`}</em>
         <button type="button" className="d-btn gold small" onClick={() => { setRomper(false); abrir(porNombre(r.name), true) }}>Superar</button>
       </div>)}</div> : <>
         <p className="d-hint left">Todavía no tienes récords. Elige uno y haz tu primera serie con la cámara:</p>

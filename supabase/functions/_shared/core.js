@@ -615,6 +615,30 @@ function cleanDeudaRow(value) {
 		at: stamp(value.at) ?? 0
 	});
 }
+function cleanDeporteFijo(v) {
+	if (!isRecord(v) || typeof v.id !== "string" || !/^[a-z]{2,20}$/.test(v.id) || !Array.isArray(v.dias)) return void 0;
+	const dias = [...new Set(v.dias.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+	return dias.length ? {
+		id: v.id,
+		dias
+	} : void 0;
+}
+function cleanCortas(v) {
+	if (!isRecord(v)) return void 0;
+	const out = {};
+	for (const k of Object.keys(v).filter(isDay).sort().slice(-90)) {
+		const c = v[k];
+		if (!isRecord(c) || c.m !== 15 && c.m !== 30 || !Array.isArray(c.n)) continue;
+		const n = [...new Set(c.n.filter((x) => typeof x === "string" && x.length > 0 && x.length <= 80))].slice(0, 8);
+		const r = typeof c.r === "number" && c.r >= 1 && c.r <= 6 ? Math.round(c.r) : 2;
+		if (n.length) out[k] = {
+			m: c.m,
+			r,
+			n
+		};
+	}
+	return Object.keys(out).length ? out : void 0;
+}
 function cleanPresupuestos(v) {
 	if (!isRecord(v)) return void 0;
 	const out = {};
@@ -916,6 +940,8 @@ function cleanSettings(value) {
 			day: v.hoyNo.day,
 			names: [...new Set(v.hoyNo.names.filter((n) => typeof n === "string" && n.length > 0 && n.length <= 80))].slice(0, 40)
 		} : void 0,
+		cortas: cleanCortas(v.cortas),
+		deporteFijo: cleanDeporteFijo(v.deporteFijo),
 		tablas: cleanTablas(v.tablas),
 		amigos: cleanAmigos(v.amigos),
 		aprobados: cleanAmigos(v.aprobados),

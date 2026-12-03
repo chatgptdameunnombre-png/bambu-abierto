@@ -1,18 +1,22 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { makeId, type HabitDef, type Modules } from './lib/model'
 import { BroteArt } from './Brote'
 import { haptic } from './lib/haptic'
-import { Chips, Stepper, celebrate } from './ui'
+import { celebrate } from './ui'
 import { burst } from './juice'
 import type { Mood } from './lib/brote'
 import { crearClave, MIN_CLAVE, type ClaveFin } from './lib/clave'
 import { LogoGoogle } from './LogoGoogle'
+import { DEPORTES, deportePorId } from './lib/deportes'
+import { DEPORTES_INICIO, DIAS, METAS, diasTexto, habitosDe, modulosDe, pasosDe, type Meta, type Paso } from './lib/bienvenida'
 
 export type FinanzasInicio = { proteger: 'clave' | 'google' | 'nada'; clave?: ClaveFin }
-export type OnboardingResult = { name: string; modules: Modules; habits: HabitDef[]; firstVotes: string[]; competir: boolean; age?: number; sinEdad?: boolean; finanzas?: FinanzasInicio }
+export type OnboardingResult = {
+  name: string; modules: Modules; habits: HabitDef[]; firstVotes: string[]; competir: boolean; age?: number; finanzas?: FinanzasInicio
+  wake?: string; deporteFijo?: { id: string; dias: number[] }
+}
 type Props = { initialName: string; onComplete: (result: OnboardingResult) => void }
 
-/** Hábitos de ejemplo para elegir. Ninguno es obligatorio: cada quien arma los suyos. */
 const CATALOG: { id: string; label: string; mark: string }[] = [
   { id: 'cama', label: 'Tender la cama', mark: 'T' }, { id: 'oracion', label: 'Oración o meditación', mark: 'O' }, { id: 'comida', label: 'Comer comida real', mark: 'C' },
   { id: 'dormir', label: 'Dormir a mi hora', mark: 'D' }, { id: 'estirar', label: 'Estirar', mark: 'E' },
@@ -20,54 +24,55 @@ const CATALOG: { id: string; label: string; mark: string }[] = [
   { id: 'gratitud', label: 'Escribir tres gratitudes', mark: 'G' }, { id: 'ayudar', label: 'Ayudar a alguien', mark: 'Y' },
   { id: 'aprender', label: 'Aprender algo nuevo', mark: 'N' },
 ]
-const MODULES: { key: keyof Modules; label: string; text: string }[] = [
-  { key: 'training', label: 'Entreno', text: 'Tu rutina de la semana, con contador para reps y cronómetro para holds.' },
-  { key: 'focus', label: 'Tareas', text: 'Una lista clara de pendientes.' },
-  { key: 'reading', label: 'Lectura', text: '¿Leíste? Tu libro, tus tiempos y cronómetro.' },
-  { key: 'bible', label: 'Biblia', text: 'Los capítulos que lees y tu avance en toda la Biblia.' },
-  { key: 'food', label: 'Comida', text: 'Registra lo que comes en segundos.' },
-]
-type Step = 'wake' | 'modules' | 'finanzas' | 'edad' | 'habits' | 'grow'
 const ESTRELLAS = [[12, 18, 0], [26, 9, 1.1], [41, 22, 2.3], [58, 12, .6], [73, 25, 1.7], [86, 10, 2.9], [92, 30, .3], [18, 34, 2.1], [64, 36, 1.4], [35, 40, 3.2]]
 /** El cielo de la bienvenida: estrellas de noche y, con dia, el amanecer que sale cuando despiertas a Brote. */
 export function Cielo({ dia = false }: { dia?: boolean }) {
   return <div className={`ob-sky ${dia ? 'dawn' : ''}`} aria-hidden="true">{ESTRELLAS.map(([x, y, d], i) => <i key={i} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />)}<b className="ob-sun" /></div>
 }
 
-/**
- * La bienvenida en 3 pantallas: despiertas a Brote y le dices tu nombre, eliges qué medir
- * (o solo competir) y tus objetivos. El bambú se planta solo y entras a Hoy.
- */
 export function Onboarding({ initialName, onComplete }: Props) {
-  const [step, setStep] = useState<Step>('wake')
+  const [step, setStep] = useState<Paso>('wake')
   const [mood, setMood] = useState<Mood>('sueno')
   const [name, setName] = useState(initialName)
-  const [modules, setModules] = useState<Modules>({ reading: true, bible: false, training: true, focus: true, food: false, money: false })
-  const [picked, setPicked] = useState<string[]>([])
+  const [metas, setMetas] = useState<Meta[]>([])
+  const [cambios, setCambios] = useState<Record<string, boolean>>({})
   const [custom, setCustom] = useState('')
-  const [ticks, setTicks] = useState(0)
   const [anim, setAnim] = useState<'' | 'despierta'>('')
   const [competir, setCompetir] = useState(false)
-  // El id del hábito propio se fija una vez: si cambiara en cada pantalla, el primer voto apuntaría a otro.
   const [customId] = useState(() => `h-${makeId().slice(0, 8)}`)
-  const [age, setAge] = useState(18)
-  const [sinEdad, setSinEdad] = useState(false)
-  const [finanzas, setFinanzas] = useState<'si' | 'no' | null>(null)
+  const [edad, setEdad] = useState('')
+  const [deporte, setDeporte] = useState<'si' | 'no' | null>(null)
+  const [depId, setDepId] = useState('')
+  const [verTodos, setVerTodos] = useState(false)
+  const [dias, setDias] = useState<number[]>([])
+  const [wake, setWake] = useState('06:30')
   const [proteger, setProteger] = useState<FinanzasInicio['proteger']>('clave')
   const [claveA, setClaveA] = useState('')
   const [claveB, setClaveB] = useState('')
   const [claveFin, setClaveFin] = useState<ClaveFin | undefined>()
   const [aviso, setAviso] = useState('')
-  const edad: Step[] = modules.food ? ['edad'] : []
-  const flow: Step[] = competir ? ['wake', 'modules', 'finanzas', ...edad] : ['wake', 'modules', 'finanzas', ...edad, 'habits']
+  const [firme, setFirme] = useState(0)
+  const firmeT = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
+  const firmeN = useRef(0)
+  const hecho = useRef(false)
+  const base = modulosDe(metas)
+  const modules: Modules = competir ? { ...base, training: true } : base
+  const flow = pasosDe(metas, competir)
   const index = flow.indexOf(step)
-  const toggle = (k: keyof Modules) => setModules(m => ({ ...m, [k]: !m[k] }))
-  const go = (next: Step) => { haptic(10); setStep(next) }
-  const forward = () => go(flow[index + 1] ?? 'grow')
+  const go = (next: Paso) => { haptic(10); setStep(next) }
+  const forward = () => go(flow[index + 1] ?? 'final')
   const back = () => go(index > 0 ? flow[index - 1] : 'wake')
+  const age = Number(edad)
+  const edadOk = /^\d{1,2}$/.test(edad) && age >= 8 && age <= 99
+  const dep = deportePorId(depId)
+  const fijo = !competir && modules.training && deporte === 'si' && dep && dias.length ? { id: dep.id, dias: [...dias].sort() } : undefined
+  const primero = name.trim().split(/\s+/)[0] || ''
 
+  const sugeridos = habitosDe(metas)
+  const picked = CATALOG.map(h => h.id).filter(id => cambios[id] ?? sugeridos.includes(id))
+  const toggleMeta = (m: Meta) => setMetas(x => x.includes(m) ? x.filter(y => y !== m) : [...x, m])
   const despierto = mood !== 'sueno'
-  function wake(e?: MouseEvent) {
+  function despertar(e?: MouseEvent) {
     if (despierto) return
     haptic([20, 30, 60])
     const art = (e?.currentTarget as Element | undefined)?.querySelector?.('.brote-art') ?? document.querySelector('.ob-mascot')
@@ -81,46 +86,51 @@ export function Onboarding({ initialName, onComplete }: Props) {
     ...(custom.trim() ? [{ id: customId, label: custom.trim().slice(0, 60), mark: custom.trim().charAt(0).toUpperCase() }] : []),
   ]
   async function seguirFinanzas() {
-    if (!finanzas) { setAviso('Elige Sí o No, por ahora.'); return }
-    if (finanzas === 'si' && proteger === 'clave') {
+    if (proteger === 'clave') {
       if (claveA.length < MIN_CLAVE) { setAviso(`La contraseña necesita al menos ${MIN_CLAVE} caracteres.`); return }
       if (claveA !== claveB) { setAviso('Las dos contraseñas no son iguales.'); return }
       setClaveFin(await crearClave(claveA))
     }
     forward()
   }
-  const zonas = [modules.training, modules.focus, modules.reading, modules.food].filter(Boolean).length
-  const lineaFin = finanzas === 'si' ? proteger === 'clave' ? 'Finanzas con contraseña' : proteger === 'google' ? 'Finanzas: confirma con Google al entrar' : 'Finanzas lista' : ''
-  const checklist = (competir ? [
-    'Modo competir: sin racha obligatoria',
-    `${zonas} ${zonas === 1 ? 'zona lista' : 'zonas listas'}`,
-    modules.training ? 'Tu rutina de la semana cargada' : 'Sin entreno por ahora',
-    'Tu perfil para la liga: créalo en Amigos',
-    lineaFin,
-  ] : [
-    `${Object.values(modules).filter(Boolean).length + (finanzas === 'si' ? 1 : 0)} ${Object.values(modules).filter(Boolean).length + (finanzas === 'si' ? 1 : 0) === 1 ? 'módulo listo' : 'módulos listos'}`,
-    `${habits().length} ${habits().length === 1 ? 'objetivo diario' : 'objetivos diarios'}`,
-    modules.training ? 'Tu rutina, cuando la armes en Entrenar' : 'Sin entreno por ahora',
-    lineaFin,
-  ]).filter(Boolean)
-  // "Plantando tu bambú": cada línea se palomea sola y al final entras.
-  useEffect(() => {
-    if (step !== 'grow') return
-    if (ticks >= checklist.length) {
-      const t = window.setTimeout(() => {
-        if (competir) celebrate({ kind: 'rank', title: `¡A competir${name.trim() ? `, ${name.trim()}` : ''}!`, text: 'Agrega a tus amigos en Amigos y reta a quien quieras.', image: 'img/rango-02-brote.webp' })
-        else celebrate({ kind: 'rank', title: `Ya echaste raíz${name.trim() ? `, ${name.trim()}` : ''}.`, text: 'Tu bambú ya está plantado. Lo que repites echa raíces.', image: 'img/rango-02-brote.webp' })
-        onComplete({ name: name.trim(), modules: { ...modules, money: finanzas === 'si' }, habits: competir ? [] : habits(), firstVotes: [], competir, age: modules.food && !sinEdad ? age : undefined, sinEdad: modules.food && sinEdad ? true : undefined, finanzas: finanzas === 'si' ? { proteger, ...(proteger === 'clave' && claveFin ? { clave: claveFin } : {}) } : undefined })
-      }, 500)
-      return () => window.clearTimeout(t)
-    }
-    const t = window.setTimeout(() => { haptic(12); setTicks(n => n + 1) }, 330)
-    return () => window.clearTimeout(t)
-  }, [step, ticks]) // eslint-disable-line react-hooks/exhaustive-deps
+  function entrar() {
+    if (hecho.current) return
+    hecho.current = true
+    if (competir) celebrate({ kind: 'rank', title: `¡A competir${name.trim() ? `, ${name.trim()}` : ''}!`, text: 'Agrega a tus amigos en Amigos y reta a quien quieras.', image: 'img/rango-02-brote.webp' })
+    else celebrate({ kind: 'rank', title: `Ya echaste raíz${name.trim() ? `, ${name.trim()}` : ''}.`, text: 'Tu bambú ya está plantado. Lo que repites echa raíces.', image: 'img/rango-02-brote.webp' })
+    onComplete({ name: name.trim(), modules, habits: competir ? [] : habits(), firstVotes: [], competir, age: modules.food && edadOk ? age : undefined,
+      finanzas: modules.money ? { proteger, ...(proteger === 'clave' && claveFin ? { clave: claveFin } : {}) } : undefined,
+      wake: !competir && metas.includes('dormir') ? wake : undefined, deporteFijo: fijo })
+  }
+  function apretar() {
+    clearInterval(firmeT.current)
+    haptic(10)
+    firmeT.current = setInterval(() => {
+      const n = Math.min(100, firmeN.current + 5)
+      firmeN.current = n
+      setFirme(n)
+      if (n % 25 === 0) haptic(12)
+      if (n >= 100) { clearInterval(firmeT.current); window.setTimeout(entrar, 300) }
+    }, 80)
+  }
+  function soltar() {
+    clearInterval(firmeT.current)
+    if (firmeN.current < 100) { firmeN.current = 0; setFirme(0) }
+  }
+  useEffect(() => () => clearInterval(firmeT.current), [])
 
-  if (step === 'wake') return <main className={`ob ob-wake ${despierto ? 'awake' : 'asleep'}`} onClick={despierto ? undefined : wake}>
+  const lineaFin = !modules.money ? '' : proteger === 'clave' ? 'Finanzas con contraseña' : proteger === 'google' ? 'Finanzas: confirma con Google al entrar' : 'Finanzas lista'
+  const propias = [
+    !modules.training ? '' : fijo && dep ? `${dep.name} los ${diasTexto(fijo.dias)}` : 'Tu rutina la armas en Entrenar',
+    metas.includes('dormir') ? `Despiertas a las ${wake}` : '',
+    lineaFin,
+  ].filter(Boolean)
+  const resumen = competir ? ['Modo competir: sin racha obligatoria', 'Tu perfil para la liga: créalo en Amigos', lineaFin].filter(Boolean)
+    : [...(propias.length < 3 && metas.length ? [`${metas.length} ${metas.length === 1 ? 'meta' : 'metas'} en marcha`] : []), ...propias]
+
+  if (step === 'wake') return <main key="wake" className={`ob ob-wake ${despierto ? 'awake' : 'asleep'}`} onClick={despierto ? undefined : despertar}>
     <Cielo />
-    <button type="button" className={`ob-mascot ${anim}`} onClick={wake} aria-label={despierto ? 'Brote despierto' : 'Despertar a Brote'}><BroteArt mood={mood} size={176} salta={false} /></button>
+    <button type="button" className={`ob-mascot ${anim}`} onClick={despertar} aria-label={despierto ? 'Brote despierto' : 'Despertar a Brote'}><BroteArt mood={mood} size={176} salta={false} /></button>
     {!despierto ? <>
       <h1 className="ob-title">Toca para despertar</h1>
       <span className="ob-tap" aria-hidden="true" />
@@ -133,64 +143,89 @@ export function Onboarding({ initialName, onComplete }: Props) {
     </div>}
   </main>
 
-  return <main className="ob ob-fondo">
+  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'deporte' ? deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : true
+  const listaDeportes = verTodos ? DEPORTES : DEPORTES_INICIO.flatMap(id => DEPORTES.filter(d => d.id === id))
+  return <main key="pasos" className="ob ob-fondo">
     <Cielo dia />
-    {step !== 'grow' && <header className="ob-top">
+    <header className="ob-top">
       <button type="button" className="ob-back" onClick={back} aria-label="Atrás">←</button>
       <div className="ob-progress" role="progressbar" aria-valuemin={0} aria-valuemax={flow.length} aria-valuenow={index + 1} aria-label={`Paso ${index + 1} de ${flow.length}`}><span style={{ width: `${(index + 1) / flow.length * 100}%` }} /></div>
-    </header>}
+    </header>
     <section className="ob-body" key={step}>
-      {step === 'modules' && <>
+      {step === 'metas' && <>
         <span className="ob-mini"><BroteArt mood="feliz" size={84} /></span>
-        <h1 className="ob-q">¿Qué quieres medir?</h1>
-        <p className="ob-copy">Enciende solo lo que vas a usar. Lo cambias cuando quieras.</p>
-        <div className="ob-options">{MODULES.map(m => <button key={m.key} type="button" className={`ob-option big ${modules[m.key] ? 'on' : ''}`} aria-pressed={modules[m.key]} onClick={() => toggle(m.key)}>
+        <h1 className="ob-q">¿Qué quieres lograr?</h1>
+        <p className="ob-copy">Elige todas las que quieras.</p>
+        <div className="ob-options ob-metas">{METAS.map(m => <button key={m.id} type="button" className={`ob-option big ${metas.includes(m.id) ? 'on' : ''}`} aria-pressed={metas.includes(m.id)} onClick={() => { haptic(8); toggleMeta(m.id) }}>
           <strong>{m.label}</strong><small>{m.text}</small></button>)}</div>
-        <button type="button" role="switch" aria-checked={competir} className={`ob-switch ${competir ? 'on' : ''}`} onClick={() => { haptic(10); setCompetir(c => !c); if (!competir) setModules(x => ({ ...x, training: true })) }}>
-          <span><strong>Solo competir con mis amigos</strong><small>Sin racha ni objetivos diarios. Entrenas, retas y subes en la liga.</small></span><i aria-hidden="true" />
+        <button type="button" role="switch" aria-checked={competir} className={`ob-switch ${competir ? 'on' : ''}`} onClick={() => { haptic(10); setCompetir(c => !c) }}>
+          <span><strong>Solo competir con mis amigos</strong><small>Sin racha ni objetivos diarios.</small></span><i aria-hidden="true" />
         </button>
-      </>}
-      {step === 'finanzas' && <>
-        <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
-        <h1 className="ob-q">¿Quieres llevar tus finanzas?</h1>
-        <p className="ob-copy">Tus cuentas, gastos, ingresos y gastos fijos. Solo tú los ves. Bambú no se conecta a tu banco.</p>
-        <div className="ob-options">
-          <button type="button" className={`ob-option big ${finanzas === 'si' ? 'on' : ''}`} aria-pressed={finanzas === 'si'} onClick={() => { haptic(8); setFinanzas('si'); setAviso('') }}><strong>Sí</strong><small>Al elegir Sí das tu consentimiento para que se guarden tus datos financieros.</small></button>
-          <button type="button" className={`ob-option big ${finanzas === 'no' ? 'on' : ''}`} aria-pressed={finanzas === 'no'} onClick={() => { haptic(8); setFinanzas('no'); setAviso('') }}><strong>No, por ahora</strong><small>La prendes cuando quieras en Ajustes.</small></button>
-        </div>
-        {finanzas === 'si' && <>
-          <h2 className="ob-sub">¿Cómo la proteges?</h2>
-          <div className="ob-options ob-tres">{([['clave', 'Con contraseña', 'Una solo para Finanzas'], ['google', 'Con Google', 'Confirmas con tu cuenta'], ['nada', 'Sin contraseña', 'Entras directo']] as [FinanzasInicio['proteger'], string, string][]).map(([v, l, t]) => <button key={v} type="button" className={`ob-option ${proteger === v ? 'on' : ''}`} aria-pressed={proteger === v} onClick={() => { haptic(6); setProteger(v); setAviso('') }}>{v === 'google' && <LogoGoogle size={22} />}<strong>{l}</strong><small>{t}</small></button>)}</div>
-          {proteger === 'clave' && <div className="ob-claves">
-            <input className="text-input" type="password" autoComplete="new-password" value={claveA} onChange={e => { setClaveA(e.target.value); setAviso('') }} placeholder={`Contraseña (mínimo ${MIN_CLAVE})`} />
-            <input className="text-input" type="password" autoComplete="new-password" value={claveB} onChange={e => { setClaveB(e.target.value); setAviso('') }} placeholder="Repítela" />
-          </div>}
-          {proteger === 'google' && <p className="ob-copy">Al entrar a Finanzas por primera vez te pedimos confirmar con Google.</p>}
-        </>}
-        {aviso && <p className="ob-aviso" role="alert">{aviso}</p>}
       </>}
       {step === 'edad' && <>
         <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
-        <h1 className="ob-q">¿Cuántos años tienes?</h1>
-        <p className="ob-copy">Es opcional. Solo sirve para calcular tu comida y no sale de tu cuenta.</p>
-        <Stepper label="Edad" unit="años" value={age} min={8} max={99} onChange={setAge} />
-        <button type="button" className="d-link ob-saltar" onClick={() => { setSinEdad(true); forward() }}>Prefiero no decirla</button>
+        <h1 className="ob-q">¿Cuántos años tienes{primero ? `, ${primero}` : ''}?</h1>
+        <p className="ob-copy">La uso solo para calcular tu comida. No sale de tu cuenta.</p>
+        <input className="text-input ob-input ob-hora" inputMode="numeric" pattern="[0-9]*" value={edad} onChange={e => setEdad(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="Tu edad" aria-label="Tu edad" autoFocus onKeyDown={e => { if (e.key === 'Enter' && edadOk) forward() }} />
       </>}
-      {step === 'habits' && <>
+      {step === 'deporte' && <>
         <span className="ob-mini"><BroteArt mood="animo" size={84} /></span>
-        <h1 className="ob-q">Tus objetivos diarios</h1>
-        <p className="ob-copy">Elige los tuyos o escribe uno. Ninguno es obligatorio.</p>
-        <Chips multiple label="Hábitos" value={picked} onChange={id => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id])} options={CATALOG.map(h => [h.id, h.label] as [string, string])} />
-        <input className="text-input" value={custom} onChange={e => setCustom(e.target.value)} maxLength={60} placeholder="¿Alguno propio? Ej. Tocar guitarra" />
+        <h1 className="ob-q">¿Haces algún otro deporte?</h1>
+        {deporte !== 'si' && <p className="ob-copy">Fútbol, correr, nadar, el que sea. Ese día te pregunto si jugaste y ajusto tu rutina.</p>}
+        <div className="ob-options ob-dos">
+          <button type="button" className={`ob-option ${deporte === 'si' ? 'on' : ''}`} aria-pressed={deporte === 'si'} onClick={() => { haptic(8); setDeporte('si') }}><strong>Sí</strong></button>
+          <button type="button" className={`ob-option ${deporte === 'no' ? 'on' : ''}`} aria-pressed={deporte === 'no'} onClick={() => { haptic(8); setDeporte('no') }}><strong>No</strong></button>
+        </div>
+        {deporte === 'si' && <>
+          <h2 className="ob-sub">¿Cuál?</h2>
+          <div className="ob-chicos" role="group" aria-label="Deporte">
+            {listaDeportes.map(d => <button key={d.id} type="button" className={`chip ${depId === d.id ? 'on' : ''}`} aria-pressed={depId === d.id} onClick={() => { haptic(6); setDepId(d.id) }}>{d.name}</button>)}
+            {!verTodos && <button type="button" className="chip" onClick={() => { haptic(6); setVerTodos(true) }}>Otro</button>}
+          </div>
+          <h2 className="ob-sub">¿Qué días?</h2>
+          <div className="ob-chicos ob-semana" role="group" aria-label="Días de deporte">
+            {DIAS.map(([d, l]) => <button key={d} type="button" className={`chip ${dias.includes(d) ? 'on' : ''}`} aria-pressed={dias.includes(d)} onClick={() => { haptic(6); setDias(x => x.includes(d) ? x.filter(y => y !== d) : [...x, d]) }}>{l}</button>)}
+          </div>
+        </>}
       </>}
-      {step === 'grow' && <div className="ob-grow">
-        <span className="ob-seed grown"><BroteArt mood="orgulloso" size={170} /></span>
-        <h1 className="ob-q">{competir ? 'Preparando tu zona' : 'Plantando tu bambú'}</h1>
-        <ul className="ob-checklist">{checklist.map((c, i) => <li key={c} className={i < ticks ? 'done' : ''}><i aria-hidden="true">{i < ticks ? '✓' : ''}</i>{c}</li>)}</ul>
-      </div>}
+      {step === 'despertar' && <>
+        <span className="ob-mini"><BroteArt mood="sueno" size={84} /></span>
+        <h1 className="ob-q">¿A qué hora te quieres despertar?</h1>
+        <p className="ob-copy">Tus avisos y tu hora de dormir se acomodan a esta hora.</p>
+        <input className="text-input ob-input ob-hora" type="time" value={wake} onChange={e => e.target.value && setWake(e.target.value)} aria-label="Hora de despertar" />
+      </>}
+      {step === 'finanzas' && <>
+        <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
+        <h1 className="ob-q">Protege tus finanzas</h1>
+        <p className="ob-copy">Solo tú ves tus cuentas y gastos. Bambú no se conecta a tu banco. Al continuar aceptas que se guarden tus datos financieros.</p>
+        <div className="ob-options ob-tres">{([['clave', 'Con contraseña', 'Una solo para Finanzas'], ['google', 'Con Google', 'Confirmas con tu cuenta'], ['nada', 'Sin contraseña', 'Entras directo']] as [FinanzasInicio['proteger'], string, string][]).map(([v, l, t]) => <button key={v} type="button" className={`ob-option ${proteger === v ? 'on' : ''}`} aria-pressed={proteger === v} onClick={() => { haptic(6); setProteger(v); setAviso('') }}>{v === 'google' && <LogoGoogle size={22} />}<strong>{l}</strong><small>{t}</small></button>)}</div>
+        {proteger === 'clave' && <div className="ob-claves">
+          <input className="text-input" type="password" autoComplete="new-password" value={claveA} onChange={e => { setClaveA(e.target.value); setAviso('') }} placeholder={`Contraseña (mínimo ${MIN_CLAVE})`} />
+          <input className="text-input" type="password" autoComplete="new-password" value={claveB} onChange={e => { setClaveB(e.target.value); setAviso('') }} placeholder="Repítela" />
+        </div>}
+        {proteger === 'google' && <p className="ob-copy">Al entrar a Finanzas por primera vez te pedimos confirmar con Google.</p>}
+        {aviso && <p className="ob-aviso" role="alert">{aviso}</p>}
+      </>}
+      {step === 'final' && <>
+        <span className="ob-mini"><BroteArt mood="orgulloso" size={60} /></span>
+        <h1 className="ob-q">Así queda tu bambú{primero ? `, ${primero}` : ''}</h1>
+        <ul className="ob-checklist ob-resumen">{resumen.map(c => <li key={c} className="done"><i aria-hidden="true">✓</i>{c}</li>)}</ul>
+        {!competir && <>
+          <h2 className="ob-sub">Tus hábitos de cada día <small>quita o agrega</small></h2>
+          <div className="ob-chicos" role="group" aria-label="Hábitos">
+            {CATALOG.map(h => <button key={h.id} type="button" className={`chip ${picked.includes(h.id) ? 'on' : ''}`} aria-pressed={picked.includes(h.id)} onClick={() => { haptic(6); setCambios(c => ({ ...c, [h.id]: !picked.includes(h.id) })) }}>{h.label}</button>)}
+          </div>
+          <input className="text-input ob-propio" value={custom} onChange={e => setCustom(e.target.value)} maxLength={60} placeholder="¿Alguno propio? Ej. Tocar guitarra" />
+        </>}
+      </>}
     </section>
-    {step !== 'grow' && <footer className="ob-foot">
-      <button type="button" className="primary-button wide" onClick={() => { if (step === 'edad') setSinEdad(false); if (step === 'finanzas') { void seguirFinanzas(); return } forward() }}>{index === flow.length - 1 ? 'Listo' : 'Continuar'} <span>→</span></button>
-    </footer>}
+    <footer className="ob-foot">
+      {step === 'final'
+        ? <button type="button" className={`ob-firma ${firme >= 100 ? 'listo' : ''}`} style={{ ['--firme' as string]: `${firme}%` }}
+          onPointerDown={apretar} onPointerUp={soltar} onPointerLeave={soltar} onPointerCancel={soltar} onContextMenu={e => e.preventDefault()} onClick={e => { if (e.detail === 0) entrar() }}>
+          <span>{firme >= 100 ? '¡Listo!' : firme > 0 ? 'Sigue presionando' : 'Mantén presionado para entrar'}</span>
+        </button>
+        : <button type="button" className="primary-button wide" disabled={!puedeSeguir} onClick={() => { if (step === 'finanzas') { void seguirFinanzas(); return } forward() }}>Continuar <span>→</span></button>}
+    </footer>
   </main>
 }

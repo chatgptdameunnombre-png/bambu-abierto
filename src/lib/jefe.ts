@@ -2,7 +2,7 @@ import { dateKey, type AppData } from './model'
 import { firstDay, habitOn } from './jardin'
 import { walkDone } from './cardio'
 import { readOn } from './lectura'
-import { routineFor, routineProgress } from './rutina'
+import { avanceRutina, routineFor } from './rutina'
 import { dungeonXpOn } from './mazmorra'
 import { morningHabits } from './manana'
 import { mondayOf } from './libre'
@@ -39,10 +39,10 @@ export function dayHit(data: AppData, day: string): DayHit {
   const raw = sets * HIT.set
   const training = walked ? raw : Math.floor(raw / 2)
   const rt = routineFor(data, day)
-  const p = rt ? routineProgress(data, day, rt) : null
+  const p = rt ? avanceRutina(data, day, rt) : null
   const morning = morningHabits(data)
   const crit = morning.length > 0 && morning.every(h => habitOn(data, h, day))
-  const parts = { walk: data.settings.walkDaily && walkDone(data, day) ? HIT.walk : 0, read: readOn(data, day) ? HIT.read : 0, routine: p && p.total > 0 && p.done >= p.total ? HIT.routine : 0, dungeon: dungeonXpOn(data, day) > 0 ? HIT.dungeon : 0 }
+  const parts = { walk: data.settings.walkDaily && walkDone(data, day) ? HIT.walk : 0, read: readOn(data, day) ? HIT.read : 0, routine: p?.hecha ? HIT.routine : 0, dungeon: dungeonXpOn(data, day) > 0 ? HIT.dungeon : 0 }
   const base = training + parts.walk + parts.read + parts.routine + parts.dungeon
   return { day, sets, training, armor: !walked && sets > 0, ...parts, crit, total: Math.round(base * (crit ? HIT.crit : 1)) }
 }

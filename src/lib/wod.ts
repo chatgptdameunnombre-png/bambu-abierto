@@ -6,7 +6,7 @@ export const WODS: Record<string, Wod> = {
     seg: 1200,
     partes: [{ ej: 'Dominadas', reps: 5 }, { ej: 'Lagartijas', reps: 10 }, { ej: 'Sentadillas', reps: 15 }],
     como: 'Pon el teléfono de lado a unos 3 metros, que se vean la barra y el piso.',
-    reglas: ['20 minutos: 5 dominadas, 10 lagartijas y 15 sentadillas. Todas las rondas que puedas.', 'Cuando terminas un ejercicio te digo cuál sigue.', 'Media repetición vale cero. Si sales de Bambú se guarda lo que llevas.'],
+    reglas: ['20 minutos. 5 dominadas, 10 lagartijas y 15 sentadillas son 1 ronda: haz todas las que puedas.', 'Yo cuento y marco cada ronda. Cuando terminas un ejercicio te digo cuál sigue.', 'Media repetición vale cero. Si sales de Bambú se guarda lo que llevas.'],
   },
 }
 
@@ -18,6 +18,10 @@ export function totalWod(w: Wod, rondas: number, i: number, actuales: number): n
 export function wodTexto(w: Wod, total: number): string {
   const r = porRonda(w), rondas = Math.floor(total / r), resto = total % r
   return `${rondas} ${rondas === 1 ? 'ronda' : 'rondas'}${resto ? ` + ${resto}` : ''}`
+}
+export function wodCorto(w: Wod, total: number): string {
+  const r = porRonda(w), resto = total % r
+  return `${Math.floor(total / r)}${resto ? `+${resto}` : ''}`
 }
 export function siguiente(w: Wod, i: number, rondas: number): { i: number; rondas: number } {
   const n = (i + 1) % w.partes.length

@@ -233,7 +233,7 @@ export default function CamaraReps({ ej, kind, onGuardar, onCerrar, limite: limi
         const sig = wod.partes[circ.current.i]
         conteo.current = nuevoConteo(sig.ej, 'reps')
         haptic([20, 40, 20])
-        decir(circ.current.i === 0 ? `Ronda ${circ.current.rondas + 1}. ${sig.reps} ${sig.ej}` : `Ahora ${sig.reps} ${sig.ej}`)
+        decir(circ.current.i === 0 ? `Ronda ${circ.current.rondas} completa. ${sig.reps} ${sig.ej}` : `Ahora ${sig.reps} ${sig.ej}`)
         setVista(v => ({ ...v, valor: 0, aviso: null, prof: 0 }))
         return
       }
@@ -324,7 +324,8 @@ export default function CamaraReps({ ej, kind, onGuardar, onCerrar, limite: limi
       <div className={`d-cam-gauge ${vista.prof >= 1 ? 'full' : ''}`} aria-hidden="true"><i style={{ height: `${Math.round(vista.prof * 100)}%` }} /><b>{aguante ? (vista.prof >= 1 ? 'Bien' : 'Pausa') : `${Math.round(vista.prof * 100)}%`}</b></div>
       {limite && reloj !== null && reloj < 0 && <div className="d-cam-cuenta" aria-live="assertive">{-reloj}</div>}
       {prepN !== null && <div className="d-cam-cuenta" aria-live="assertive">{prepN}</div>}
-      <div className="d-cam-count" aria-live="polite"><strong>{wod && enDuelo ? `${valor}/${wod.partes[vuelta.i].reps}` : `${valor}${unidad}`}</strong><small>{wod && enDuelo ? `Ronda ${vuelta.rondas + 1} · ${wod.partes[vuelta.i].ej} · ${mmss(reloj ?? 0)}` : hastaFallar && enDuelo ? 'Aguanta. Se acaba si pierdes la postura.' : enDuelo ? `Quedan ${reloj} s` : limite ? 'Ponte en posición' : meta ? valor >= meta ? `¡Meta cumplida! +${min} min` : `Meta ${meta}${unidad} · faltan ${meta - valor}${unidad}` : aguante ? 'segundos' : 'repeticiones'}</small></div>
+      <div className="d-cam-count" aria-live="polite"><strong>{wod && enDuelo ? vuelta.rondas : `${valor}${unidad}`}</strong><small>{wod && enDuelo ? `${vuelta.rondas === 1 ? 'ronda' : 'rondas'} · quedan ${mmss(reloj ?? 0)}` : hastaFallar && enDuelo ? 'Aguanta. Se acaba si pierdes la postura.' : enDuelo ? `Quedan ${reloj} s` : limite ? 'Ponte en posición' : meta ? valor >= meta ? `¡Meta cumplida! +${min} min` : `Meta ${meta}${unidad} · faltan ${meta - valor}${unidad}` : aguante ? 'segundos' : 'repeticiones'}</small></div>
+      {wod && enDuelo && <ol className="d-cam-partes" aria-live="polite">{wod.partes.map((p, k) => <li key={p.ej} className={k < vuelta.i ? 'ok' : k === vuelta.i ? 'on' : ''}><span>{p.ej}</span><b>{k < vuelta.i ? p.reps : k === vuelta.i ? valor : 0}/{p.reps}</b></li>)}</ol>}
       {!wod && !sinMinutos && gana && <div className={`d-cam-gana ${gana.min > 0 ? 'on' : ''}`} aria-live="polite"><b key={gana.min}>+{gana.min} min</b><small>{gana.min > 0 ? `de redes · ${gana.faltan}${unidad} más = +${tasaMin}` : `haz ${gana.faltan}${unidad} y ganas ${tasaMin} min`}</small></div>}
       <div className="d-cam-foot">
         <p className={`d-cam-aviso ${vista.aviso && prepN === null ? 'on' : ''}`}>{prepN !== null ? (skill ? 'Acomódate. Al terminar la cuenta, ¡arriba!' : 'Acomódate en posición.') : vista.aviso && (!limite || reloj === null || reloj > 0) ? texto(vista.aviso, vista.ultima) : limite && reloj !== null && reloj < 0 ? '¡Prepárate!' : vista.visto ? '¡Así! Sigue.' : 'Buscándote…'}</p>

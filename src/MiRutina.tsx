@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
-import { applyBump, bumps, CATALOG, clockOf, conHoyNo, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
+import { applyBump, avanceRutina, bumps, CATALOG, clockOf, conCorta, conHoyNo, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
 import { XP } from './lib/xp'
 import { chime, useNow, useWakeLock } from './ui'
 import { haptic } from './lib/haptic'
@@ -9,7 +9,7 @@ import { DuoIcon } from './DuoIcons'
 import { LibrePage } from './Libre'
 import { AventuraCard, AventuraPage } from './Aventura'
 import { ArmarSheet, CambiarSheet, ElegirRutina } from './ArmarRutina'
-import { cambiarEnSemana, minutosDe, quitarDeSemana, recortar, type Tiempo } from './lib/armar'
+import { cambiarEnSemana, minutosDe, quitarDeSemana, recortable, recortar, type Tiempo } from './lib/armar'
 import { Progreso } from './Progreso'
 import { RedesPage } from './Candado'
 import { DuelosPage, useDuelosToca } from './Duelos'
@@ -19,7 +19,7 @@ import { guiaDe } from './lib/guias'
 import { faseDe, intervaloDe, textoIntervalo } from './lib/intervalos'
 import { Sheet } from './Sheet'
 import { DeporteSheet } from './DeporteSheet'
-import { ajusteDe, decision, deportesOn, INTENSIDADES, lista, nombreDeporte } from './lib/deportes'
+import { ajusteDe, decision, deportePorId, deportesOn, INTENSIDADES, lista, nombreDeporte } from './lib/deportes'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Msg = (t: string, undo?: () => void) => void
@@ -54,7 +54,7 @@ function Completado({ nombre, valor, xp, onFin }: { nombre: string; valor: strin
   </div>
 }
 
-function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppData; commit: Commit; rt: Routine; today: string; start: string | null; rest: number; onClose: () => void }) {
+function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, faltan = 0, contada = false, onFalta }: { data: AppData; commit: Commit; rt: Routine; today: string; start: string | null; rest: number; onClose: () => void; corta?: Tiempo; faltan?: number; contada?: boolean; onFalta?: () => void }) {
   useWakeLock(true)
   const [focus, setFocus] = useState<string | null>(start)
   const [count, setCount] = useState(0)
@@ -119,7 +119,7 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
     setTimer(t => ({ startedAt: null, before: t.before }))
     commit(d => camara ? conCamara(d, today, item.name, item.kind === 'seconds' ? 'seconds' : 'reps', value, Date.now(), false, true) : logSet(d, today, item, value))
     const after = steps.find(st => doneCount(data, today, st.item) + (st.item.name === item.name ? 1 : 0) < st.slot)
-    const xp = XP.set + (after ? 0 : XP.routine)
+    const xp = XP.set + (after || contada ? 0 : XP.routine)
     setEarned(e => e + xp)
     const texto = `${item.kind === 'seconds' ? `${Math.round(value)} s` : item.kind === 'free' ? 'hecho' : `${value} reps`}${before.side ? before.side === 1 ? ', lado izquierdo' : ', lado derecho' : ''}`
     setFeedback({ name: item.name, value: texto, xp, side: before.side, rest: !!after && rest > 0 && before.phase === 'circuit' && after.phase === 'circuit' && after.round > before.round })
@@ -158,7 +158,8 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
     const min = minutosRutina(data, today, rt, opened)
     body = <div className="d-run-body">
       <BroteArt mood="orgulloso" size={150} />
-      <h2 className="d-run-title">¡Rutina completa!</h2>
+      <h2 className="d-run-title">{corta ? `¡Sesión de ${corta} min completa!` : '¡Rutina completa!'}</h2>
+      {corta > 0 && <p className="d-run-next">Cuenta como tu rutina de hoy.</p>}
       <div className="d-tiles">
         <div className="d-tile gold"><span>XP ganado</span><b><DuoIcon name="rayo" size={24} />{Math.max(earned, prog.done * XP.set + XP.routine)}</b></div>
         <div className="d-tile green"><span>Series</span><b><DuoIcon name="pesa" size={24} />{prog.done}</b></div>
@@ -166,7 +167,10 @@ function Runner({ data, commit, rt, today, start, rest, onClose }: { data: AppDa
       </div>
       <p className="d-run-next">Toca la etiqueta del piso para cerrarla.</p>
     </div>
-    footer = <button type="button" className="d-btn green wide" onClick={onClose}>Continuar</button>
+    footer = corta && faltan > 0 && onFalta ? <div className="d-row2">
+      <button type="button" className="d-btn white" onClick={onFalta}>Hacer lo que falta</button>
+      <button type="button" className="d-btn green wide" onClick={onClose}>Listo</button>
+    </div> : <button type="button" className="d-btn green wide" onClick={onClose}>Continuar</button>
   } else if (item && step) {
     const roundText = step.phase === 'before' ? 'Antes de las rondas' : step.phase === 'after' ? 'Para cerrar' : `Ronda ${step.round} de ${Math.max(rt.rounds, step.of)}`
     const sideText = step.side === 1 ? 'Lado izquierdo' : step.side === 2 ? 'Lado derecho' : ''
@@ -306,6 +310,7 @@ function Editor({ plan, day, onSave, onCancel }: { plan: TrainPlan; day: number;
 
 type Modo = 'rutina' | 'libre' | 'redes' | 'duelos'
 const MODOS: Modo[] = ['rutina', 'libre', 'redes', 'duelos']
+const PESTANAS: Modo[] = ['rutina', 'libre', 'redes']
 const MODO_NOMBRE: Record<Modo, string> = { rutina: 'Rutina', libre: 'Libre', redes: 'Redes', duelos: 'Retos' }
 
 export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; commit: Commit; onMessage: Msg; onIr?: (a: 'Amigos' | 'Ajustes') => void }) {
@@ -313,9 +318,9 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const todayIdx = weekIndex(today)
   const [view, setView] = useState(todayIdx)
   const [editing, setEditing] = useState(false)
-  const [mode, setModeState] = useState<Modo>(() => { try { const v = localStorage.getItem('bambu.entreno.modo'); return v === 'aventura' ? 'libre' : MODOS.includes(v as Modo) ? v as Modo : 'rutina' } catch { return 'rutina' } })
+  const [mode, setModeState] = useState<Modo>(() => { try { const v = localStorage.getItem('bambu.entreno.modo'); if (v === 'duelos') localStorage.setItem('bambu.entreno.modo', 'libre'); return v === 'aventura' ? 'libre' : MODOS.includes(v as Modo) ? v as Modo : 'rutina' } catch { return 'rutina' } })
   const toca = useDuelosToca()
-  const setMode = (m: Modo) => { try { localStorage.setItem('bambu.entreno.modo', m) } catch { /* solo recuerda la pestaña */ } setModeState(m) }
+  const setMode = (m: Modo) => { try { localStorage.setItem('bambu.entreno.modo', m === 'duelos' ? 'libre' : m) } catch { /* solo recuerda la pestaña */ } setModeState(m) }
   const [run, setRunState] = useState<{ start: string | null } | null>(() => runSaved(today) ? { start: null } : null)
   const setRun = (v: { start: string | null } | null) => { try { if (v) localStorage.setItem(RUN_KEY, today); else localStorage.removeItem(RUN_KEY) } catch { /* solo recuerda la rutina abierta */ } setRunState(v) }
   const plan = planOf(data)
@@ -325,6 +330,8 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const hoyDeportes = isToday ? deportesOn(data, today) : []
   const aj = isToday ? ajusteDe(data, today) : null
   const [deporte, setDeporte] = useState(false)
+  const fijo = data.settings.deporteFijo
+  const fijoHoy = isToday && fijo && fijo.dias.includes(new Date().getDay()) && !hoyDeportes.some(a => a.deporte === fijo.id) ? deportePorId(fijo.id) : null
   const borrarDeporte = (id: string) => { const a = data.activities.find(x => x.id === id); commit(d => ({ ...d, activities: d.activities.filter(x => x.id !== id) })); if (a) onMessage(`${nombreDeporte(a)} borrado.`, () => commit(d => d.activities.some(x => x.id === a.id) ? d : { ...d, activities: [...d.activities, a] })) }
   const sinCambiar = () => { haptic(8); commit(d => ({ ...d, activities: d.activities.map(x => x.day === today && x.deporte ? { ...x, sinAjuste: true } : x) })); onMessage('Listo: tu rutina de hoy se queda igual.') }
   const prog = rt && isToday ? routineProgress(data, today, rt) : null
@@ -340,18 +347,30 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const [cambiar, setCambiar] = useState<{ name: string; kind: 'reps' | 'seconds' | 'free' } | null>(null)
   const vacia = !plan.week.some(x => x && x.items.length)
   const [sub, setSub] = useState<'hoy' | 'progreso'>('hoy')
-  const [tiempo, setTiempo] = useState<Tiempo>(0)
-  const rtSesion = rt ? recortar(rt, tiempo) : null
+  const avance = rt && isToday ? avanceRutina(data, today, rt) : null
+  const cortaHoy = rt && isToday ? data.settings.cortas?.[today] : undefined
+  const cortaLista = !!avance?.hecha && avance.corta > 0
+  const [tiempoSel, setTiempo] = useState<Tiempo | null>(null)
+  const tiempo: Tiempo = rt && isToday && recortable(rt) ? tiempoSel ?? (cortaHoy && !avance?.hecha ? cortaHoy.m : 0) : 0
+  const rtSesion = rt ? (tiempo && cortaHoy?.m === tiempo ? cortaDe(data, today, rt) : null) ?? recortar(rt, tiempo) : null
+  const progSesion = rtSesion && tiempo ? routineProgress(data, today, rtSesion) : prog
+  const faltan = prog ? prog.total - prog.done : 0
+  const empezar = () => {
+    if (tiempo && rtSesion) commit(d => conCorta(d, today, tiempo, rtSesion))
+    else if (cortaHoy && !cortaLista) commit(d => conCorta(d, today, 0, null))
+    setRun({ start: null })
+  }
   const subBar = <div className="d-subtabs" role="tablist" aria-label="Secciones de rutina">{([['hoy', 'Hoy'], ['progreso', 'Progreso']] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={sub === k} className={sub === k ? 'on' : ''} onClick={() => setSub(k)}>{l}</button>)}</div>
-  const modeBar = <div className="d-mode four" role="tablist" aria-label="Tipo de entreno">
-    {MODOS.map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); setAventura(false) }}>{MODO_NOMBRE[m]}{m === 'duelos' && toca > 0 && <i className="d-mode-badge" aria-label={`${toca} retos te esperan`}>{toca}</i>}</button>)}
+  const enPestana = (m: Modo) => mode === m || (m === 'libre' && mode === 'duelos')
+  const modeBar = <div className="d-mode con-aviso" role="tablist" aria-label="Tipo de entreno">
+    {PESTANAS.map(m => <button key={m} type="button" role="tab" aria-selected={enPestana(m)} className={enPestana(m) ? 'on' : ''} onClick={() => { setMode(m); setAventura(false) }}>{MODO_NOMBRE[m]}{m === 'libre' && toca > 0 && <i className="d-mode-badge" aria-label={`${toca} retos te esperan`}>{toca}</i>}</button>)}
   </div>
   if (mode === 'libre' && aventura) return <div className="d-page">{modeBar}<button type="button" className="d-back-link" onClick={() => setAventura(false)}>‹ Libre</button><AventuraPage data={data} commit={commit} /></div>
-  if (mode === 'libre') return <div className="d-page">{modeBar}<AventuraCard data={data} commit={commit} onAbrir={() => setAventura(true)} /><LibrePage data={data} commit={commit} onAmigos={onIr ? () => onIr('Amigos') : undefined} /></div>
-  if (mode === 'duelos') return <div className="d-page">{modeBar}<DuelosPage data={data} commit={commit} onMessage={onMessage} onAmigos={onIr ? () => onIr('Amigos') : undefined} /></div>
+  if (mode === 'libre') return <div className="d-page">{modeBar}<AventuraCard data={data} commit={commit} onAbrir={() => setAventura(true)} /><LibrePage data={data} commit={commit} onAmigos={onIr ? () => onIr('Amigos') : undefined} onRetos={() => setMode('duelos')} retosToca={toca} /></div>
+  if (mode === 'duelos') return <div className="d-page">{modeBar}<button type="button" className="d-back-link" onClick={() => setMode('libre')}>‹ Libre</button><DuelosPage data={data} commit={commit} onMessage={onMessage} onAmigos={onIr ? () => onIr('Amigos') : undefined} /></div>
   if (mode === 'redes') return <div className="d-page">{modeBar}<RedesPage data={data} commit={commit} onAjustes={onIr ? () => onIr('Ajustes') : undefined} /></div>
   const sheets = <>
-    {deporte && <DeporteSheet data={data} commit={commit} onClose={() => setDeporte(false)} onMessage={onMessage} />}
+    {deporte && <DeporteSheet data={data} commit={commit} onClose={() => setDeporte(false)} onMessage={onMessage} inicial={fijoHoy?.id} />}
     {armar && <ArmarSheet data={data} reemplaza={!vacia} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => ({ ...d, settings: { ...d.settings, equipment: r.equipo, train: { ...planOf(d), week } } })); setArmar(false); setElegir(false); onMessage('Tu rutina está lista. Si un ejercicio no te gusta o no puedes, toca Cambiar.') }} />}
     {cambiar && <CambiarSheet data={data} nombre={cambiar.name} kind={cambiar.kind} onClose={() => setCambiar(null)} onCambiar={o => { savePlan(cambiarEnSemana(plan, cambiar.name, o)); onMessage(`${cambiar.name} cambió por ${o.name} en todos tus días.`); setCambiar(null) }} onQuitar={() => { savePlan(quitarDeSemana(plan, cambiar.name)); onMessage(`${cambiar.name} ya no está en tu rutina.`); setCambiar(null) }} />}
   </>
@@ -389,21 +408,27 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
         {aj && aj.nivel !== 'nada' && !!rtBase?.items.length && <p className="d-deporte-dice">{decision(aj, rtBase)}</p>}
         {aj && aj.nivel !== 'nada' && !!rtBase?.items.length && <button type="button" className="d-btn white wide small" onClick={sinCambiar}>Que no cambie mi rutina</button>}
       </div>}
-      <button type="button" className="d-btn white wide" onClick={() => { haptic(8); setDeporte(true) }}><DuoIcon name="trofeo" size={24} />Hice otro deporte</button>
+      <button type="button" className="d-btn white wide" onClick={() => { haptic(8); setDeporte(true) }}><DuoIcon name="trofeo" size={24} />{fijoHoy ? `${fijoHoy.name}: ya lo hice` : 'Hice otro deporte'}</button>
     </div>}
 
     {editing ? <Editor plan={plan} day={view} onCancel={() => setEditing(false)} onSave={p => { savePlan(p); setEditing(false); onMessage(`Rutina del ${WEEK_DAYS[view].toLowerCase()} guardada.`) }} /> : <>
-      {isToday && rt && prog && <div className="d-card d-now">
-        <div className="d-now-top"><b>{prog.done} de {prog.total} series</b><span>+{XP.routine} XP al terminar</span></div>
-        <div className="d-bar green thick"><span style={{ width: `${prog.total ? prog.done / prog.total * 100 : 0}%` }} /></div>
+      {isToday && rt && prog && progSesion && <div className="d-card d-now">
+        {cortaLista ? <div className="d-now-top"><b>Sesión de {avance!.corta} min completa</b><DuoIcon name="check" size={26} /></div>
+          : <div className="d-now-top"><b>{progSesion.done} de {progSesion.total} series{tiempo ? ` · sesión de ${tiempo} min` : ''}</b><span>+{XP.routine} XP al terminar</span></div>}
+        <div className="d-bar green thick"><span style={{ width: `${cortaLista ? 100 : progSesion.total ? progSesion.done / progSesion.total * 100 : 0}%` }} /></div>
         {plan.lock && !prog.done && <p className={`d-hint left ${locked ? 'red' : ''}`}>{locked ? 'Tus redes están bloqueadas hasta que entrenes.' : `Antes de las ${plan.deadline} o se bloquean tus redes.`}</p>}
-        {next && !prog.done && <div className="d-tiempo">
+        {next && !prog.done && recortable(rt) && <div className="d-tiempo">
           <span>¿Cuánto tiempo tienes?</span>
           <div className="d-tiempo-ops">{([[15, '15 min'], [30, '30 min'], [0, 'Completa']] as const).map(([t, l]) => <button key={t} type="button" className={tiempo === t ? 'on' : ''} aria-pressed={tiempo === t} onClick={() => setTiempo(t)}>{l}</button>)}</div>
-          <small>{rtSesion ? `Unos ${minutosDe(rtSesion, plan.restSeconds)} min · ${rtSesion.items.length} ejercicios, ${rtSesion.rounds} rondas${tiempo ? '. Los más importantes primero.' : '.'}` : ''}</small>
+          <small>{rtSesion ? tiempo ? `Unos ${minutosDe(rtSesion, plan.restSeconds)} min · ${rtSesion.rounds} rondas de ${lista(rtSesion.items.map(i => i.name))}. Cuenta como tu rutina de hoy.` : `Unos ${minutosDe(rtSesion, plan.restSeconds)} min · ${rtSesion.items.length} ejercicios, ${rtSesion.rounds} rondas.` : ''}</small>
         </div>}
-        {next ? <button type="button" className="d-btn green wide" onClick={() => setRun({ start: null })}>{prog.done ? 'Seguir' : tiempo ? `Empezar sesión de ${tiempo} min` : 'Empezar rutina'}</button>
-          : <p className="d-done-line"><DuoIcon name="check" size={26} />¡Rutina completa! Toca el piso para cerrarla.</p>}
+        {!next ? <p className="d-done-line"><DuoIcon name="check" size={26} />¡Rutina completa! Toca el piso para cerrarla.</p>
+          : cortaLista ? <>
+            <p className="d-hint left">Ya cuenta como tu rutina de hoy. Si quieres, completa las {faltan} {faltan === 1 ? 'serie que falta' : 'series que faltan'}.</p>
+            <button type="button" className="d-btn white wide" onClick={() => { setTiempo(0); setRun({ start: null }) }}>Hacer lo que falta</button>
+          </>
+            : <button type="button" className="d-btn green wide" onClick={empezar}>{progSesion.done ? 'Seguir' : tiempo ? `Empezar sesión de ${tiempo} min` : 'Empezar rutina'}</button>}
+        {next && tiempo > 0 && prog.done > 0 && !cortaLista && <button type="button" className="d-link" onClick={() => { haptic(8); setTiempo(0); commit(d => conCorta(d, today, 0, null)) }}>Mejor hacer la rutina completa</button>}
       </div>}
 
       {ideas.length > 0 && <div className="d-card d-bumps">
@@ -425,7 +450,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
           const n = setsNeeded(rt, it), d = isToday ? Math.min(n, doneCount(data, today, it)) : 0
           const full = isToday && d >= n
           return <li key={it.id} className="con-cambiar">
-            <button type="button" className={`d-ex-row ${full ? 'done' : ''}`} disabled={!isToday || full} onClick={() => setRun({ start: it.id })}>
+            <button type="button" className={`d-ex-row ${full ? 'done' : ''}`} disabled={!isToday || full} onClick={() => { if (cortaLista) setTiempo(0); setRun({ start: it.id }) }}>
               <span className={`d-ex-icon ${it.kind}`}><DuoIcon name={full ? 'check' : it.kind === 'seconds' ? 'reloj' : it.kind === 'free' ? 'estrella' : 'pesa'} size={30} /></span>
               <span className="d-ex-text"><b>{it.name}</b><small>{label(it)}{it.when === 'before' ? ' · antes' : it.when === 'after' ? ' · al final' : roundsOf(rt, it) !== rt.rounds ? ` · ${roundsOf(rt, it)} veces` : ''}</small></span>
               <span className="d-dots">{Array.from({ length: n }, (_, k) => <i key={k} className={k < d ? 'on' : ''} />)}</span>
@@ -437,6 +462,6 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
       </div> : <div className="d-card"><p className="d-hint left">Día de descanso.</p><button type="button" className="d-btn blue wide" onClick={() => setEditing(true)}>Poner rutina</button></div>}
     </>}
     {sheets}
-    {run && rt && isToday && <Runner data={data} commit={commit} rt={rtSesion ?? rt} today={today} start={run.start} rest={plan.restSeconds} onClose={() => setRun(null)} />}
+    {run && rt && isToday && <Runner data={data} commit={commit} rt={tiempo && rtSesion ? rtSesion : rt} today={today} start={run.start} rest={plan.restSeconds} onClose={() => setRun(null)} corta={tiempo} faltan={faltan} contada={cortaLista} onFalta={() => setTiempo(0)} />}
   </section>
 }

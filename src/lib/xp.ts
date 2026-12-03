@@ -1,6 +1,6 @@
 import { activeHabits, dateKey, type AppData } from './model'
 import { dayScore, firstDay, gardenStats, GOOD, habitOn, shiftDay } from './jardin'
-import { clockOf, lockActive, planOf, routineFor, routineProgress } from './rutina'
+import { avanceRutina, clockOf, lockActive, planOf, routineFor } from './rutina'
 import { deporteXpOn } from './deportes'
 import { realReading } from './progress'
 import { challengeXpOn } from './libre'
@@ -17,8 +17,7 @@ export const DAILY_GOAL = 50
 export function routineDone(data: AppData, day: string): boolean {
   const rt = routineFor(data, day)
   if (!rt) return false
-  const p = routineProgress(data, day, rt)
-  return p.total > 0 && p.done >= p.total
+  return avanceRutina(data, day, rt).hecha
 }
 
 export function xpOn(data: AppData, day: string): number {

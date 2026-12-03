@@ -1,14 +1,14 @@
 import type { AppData } from './model'
 import { gardenStats, shiftDay } from './jardin'
 import { DAILY_GOAL, levelOf, totalXp, xpOn } from './xp'
-import { routineFor, routineProgress } from './rutina'
+import { avanceRutina, routineFor } from './rutina'
 import { saldo } from './minutos'
 import type { EstadoAvisos, EstadoWidget } from './firebase'
 import { esCompetir } from './modo'
 
 export function estadoWidget(data: AppData, today: string, retos = 0): EstadoWidget {
   const rt = routineFor(data, today)
-  const p = rt ? routineProgress(data, today, rt) : null
+  const p = rt ? avanceRutina(data, today, rt) : null
   return {
     dia: today,
     racha: gardenStats(data, today).current,
@@ -16,7 +16,7 @@ export function estadoWidget(data: AppData, today: string, retos = 0): EstadoWid
     xpHoy: xpOn(data, today),
     meta: DAILY_GOAL,
     minutos: saldo(data, today),
-    rutina: p ? (p.done >= p.total ? 'Rutina lista' : `Rutina ${p.done}/${p.total}`) : 'Descanso',
+    rutina: p ? (p.hecha ? 'Rutina lista' : `Rutina ${p.done}/${p.total}`) : 'Descanso',
     retos: Math.max(0, Math.min(99, Math.round(retos))),
   }
 }

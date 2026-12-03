@@ -127,7 +127,7 @@ export function RetosCard({ uid, amigos, dirOf, commit, onMessage }: { uid: stri
   const q = norm(busca.trim())
   const opciones = q ? pool.filter(x => norm(x).includes(q)).slice(0, 14) : [...new Set([...(t.ejercicios.includes(ej) ? [] : [ej]), ...t.ejercicios])]
   return <div className="d-card d-duelos">
-    <div className="d-am-title"><h2>Retos</h2>{amigos.length > 0 && <button type="button" className="d-btn green small" onClick={() => abrirNuevo()}>Retar</button>}</div>
+    <div className="d-am-title"><h2>Desafiar amigos</h2>{amigos.length > 0 && <button type="button" className="d-btn green small" onClick={() => abrirNuevo()}>Retar</button>}</div>
     {failed && <p className="d-hint">No se pudieron cargar los retos. Revisa tu señal.</p>}
     {pendiente && <button type="button" className="d-btn blue wide small" disabled={busy} onClick={() => void enviar(pendiente)}>Mandar otra vez mi marca</button>}
     {lista && !vis.length && <p className="d-hint left">{amigos.length ? 'Reta a uno o a varios amigos: repeticiones en 60 s, aguantar más o Cindy. Todo con la cámara.' : 'Cuando tengas amigos podrás retarlos.'}</p>}
@@ -177,7 +177,7 @@ export function DuelosPage({ data, commit, onMessage, onAmigos }: { data: AppDat
   if (!uid || !joined) return <section className="d-redes">
     <div className="d-card d-am-empty">
       <DuoIcon name="espada" size={64} />
-      <h2>Retos con amigos</h2>
+      <h2>Desafiar amigos</h2>
       <p className="d-hint">Para retar a tus amigos necesitas cuenta y perfil.</p>
       {onAmigos && <button type="button" className="d-btn green wide" onClick={onAmigos}>Ir a Amigos</button>}
     </div>

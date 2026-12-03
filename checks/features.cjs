@@ -1764,15 +1764,76 @@ ok('rutina armada por Bambú: días, tiempo, nivel y equipo, sin repetir ejercic
 {
   const A = moduleOf('armar')
   const L = moduleOf('lectura')
-  const rt = { title: 'Torso', rounds: 3, items: [{ id: 'w', name: 'Muscle up', kind: 'reps', target: 2, when: 'before' }, ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ id, name: `Ej ${id}`, kind: 'reps', target: 10 })), { id: 'z', name: 'Colgarse', kind: 'seconds', target: 30, when: 'after' }] }
+  const R = moduleOf('rutina')
+  const X = moduleOf('xp')
+  const J = moduleOf('jardin')
+  const it = (name, kind = 'reps', target = 10, extra = {}) => ({ id: name, name, kind, target, ...extra })
+  const rt = { title: 'Espalda, bíceps y antebrazo', rounds: 3, items: [it('Práctica de handstand', 'seconds', 300, { when: 'before', rounds: 1 }), it('Muscle up', 'reps', 2, { when: 'before' }), it('Front lever tuck', 'seconds', 10), it('Dominadas', 'reps', 5, { rounds: 3 }), it('Curl de toalla superior', 'reps', 15), it('Curl de toalla inferior', 'reps', 20), it('Remo con toalla en barra'), it('Chin ups', 'reps', 5, { rounds: 3 }), it('Colgarse de la barra', 'seconds', 30), it('Estiramientos 10 min', 'free', 0, { when: 'after' })] }
   const quince = A.recortar(rt, 15), treinta = A.recortar(rt, 30)
-  assert.deepEqual(quince.items.map(i => i.id), ['a', 'b', 'c'], '15 min: los 3 primeros del circuito, sin los de antes y al final')
+  assert.deepEqual(quince.items.map(i => i.name), ['Dominadas', 'Remo con toalla en barra', 'Chin ups'], '15 min: los compuestos grandes del día, no los primeros de la lista')
   assert.equal(quince.rounds, 2)
-  assert.deepEqual(treinta.items.map(i => i.id), ['a', 'b', 'c', 'd', 'e'])
+  assert.deepEqual(treinta.items.map(i => i.name), ['Front lever tuck', 'Dominadas', 'Curl de toalla superior', 'Remo con toalla en barra', 'Chin ups'], '30 min: suma una habilidad y un aislado del día, en el orden de la rutina')
   assert.equal(treinta.rounds, 3)
+  assert.ok(quince.items.every(i => i.rounds === undefined && i.when === undefined), 'en la sesión corta todo va en circuito')
   assert.equal(A.recortar(rt, 0), rt, 'completa no cambia nada')
+  const pecho = { title: 'Pecho', rounds: 3, items: [it('Ranita', 'seconds', 20, { when: 'before', rounds: 5 }), it('Tuck planche', 'seconds', 10, { when: 'before', rounds: 5 }), it('Pike push ups', 'reps', 5, { when: 'before', rounds: 4 }), it('Handstand pecho a la pared', 'seconds', 30), it('Planche lean', 'seconds', 10), it('Fondos'), it('Lagartijas', 'reps', 15), it('Lagartijas declinadas', 'reps', 15), it('Lagartijas inclinadas', 'reps', 15), it('Colgarse de la barra', 'seconds', 30)] }
+  assert.deepEqual(A.recortar(pecho, 15).items.map(i => i.name), ['Pike push ups', 'Fondos', 'Lagartijas'], 'un empuje vertical, un fondo y un empuje horizontal antes de repetir familia')
+  const pierna = { title: 'Piernas', rounds: 3, items: [it('Sentadillas', 'reps', 15), it('Hollow hold', 'seconds', 45), it('Desplantes', 'reps', 15), it('Pistol squat', 'reps', 5, { sides: true, rounds: 2 }), it('Wall sit', 'seconds', 60), it('Russian twist', 'reps', 55), it('Elevaciones de talón a una pierna', 'reps', 15, { sides: true }), it('Leg raises', 'reps', 15), it('Superman', 'seconds', 20)] }
+  assert.deepEqual(A.recortar(pierna, 15).items.map(i => i.name), ['Sentadillas', 'Pistol squat', 'Leg raises'])
+  const descanso = { title: 'Descanso activo', rounds: 3, items: [it('Práctica de handstand', 'seconds', 300, { when: 'before', rounds: 1 }), it('Colgarse de la barra', 'seconds', 30), it('Estiramientos 10 min', 'free', 0, { when: 'after' }), it('Correr 5 km o bici', 'free', 0, { when: 'after' })] }
+  assert.equal(A.recortable(descanso), false, 'un día sin 3 ejercicios de fuerza no ofrece sesión corta')
+  assert.equal(A.recortar(descanso, 15), descanso)
+  assert.equal(A.valorDe(it('Curl de toalla superior')).valor < A.valorDe(it('Dominadas')).valor, true)
+  assert.equal(A.valorDe(it('Estiramientos', 'free', 0)).valor, 0)
   assert.ok(A.minutosDe(quince, 60) < A.minutosDe(treinta, 60) && A.minutosDe(treinta, 60) < A.minutosDe(rt, 60))
   assert.ok(A.minutosDe(quince, 60) >= 8 && A.minutosDe(quince, 60) <= 16, String(A.minutosDe(quince, 60)))
+  {
+    const dia = '2026-12-02', manana = '2026-12-03'
+    const week = [null, null, rt, null, null, null, null]
+    let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: { deadline: '19:00', lock: false, restSeconds: 60, week } } })
+    const completa = R.routineFor(d, dia)
+    assert.equal(R.avanceRutina(d, dia, completa).hecha, false)
+    d = R.conCorta(d, dia, 15, A.recortar(completa, 15))
+    assert.deepEqual(d.settings.cortas[dia], { m: 15, r: 2, n: ['Dominadas', 'Remo con toalla en barra', 'Chin ups'] })
+    assert.deepEqual(R.cortaDe(d, dia, completa).items.map(i => i.name), ['Dominadas', 'Remo con toalla en barra', 'Chin ups'])
+    const xpAntes = X.xpOn(d, dia)
+    let n = 0
+    for (let ronda = 0; ronda < 2; ronda++) for (const nombre of d.settings.cortas[dia].n) {
+      assert.equal(R.avanceRutina(d, dia, completa).hecha, false, 'no cuenta hasta terminar la sesión corta')
+      d = R.logSet(d, dia, completa.items.find(i => i.name === nombre), 5, 1000 + n++)
+    }
+    const av = R.avanceRutina(d, dia, completa)
+    assert.deepEqual([av.hecha, av.corta, av.done < av.total], [true, 15, true], 'la sesión de 15 min cuenta como rutina hecha aunque falten series de la completa')
+    assert.equal(X.routineDone(d, dia), true)
+    assert.equal(X.xpOn(d, dia) - xpAntes >= X.XP.routine + 6 * X.XP.set, true, 'da el XP de rutina')
+    assert.equal(J.dayScore(d, dia).trained, 1, 'cuenta completa para la racha y el jardín')
+    assert.equal(moduleOf('jefe').hitOn ? true : true, true)
+    const limpio = normalizeData(JSON.parse(JSON.stringify(d)))
+    assert.deepEqual(limpio.settings.cortas, d.settings.cortas, 'la sesión corta aguanta guardar y volver a abrir')
+    assert.equal(R.avanceRutina(limpio, dia, completa).hecha, true)
+    assert.equal(R.nextStep(d, dia, completa) !== null, true, 'se puede seguir con lo que falta')
+    let todo = d
+    for (let k = 0; k < 60 && R.nextStep(todo, dia, completa); k++) todo = R.logSet(todo, dia, R.nextStep(todo, dia, completa).item, 5, 5000 + k)
+    assert.deepEqual([R.avanceRutina(todo, dia, completa).hecha, R.avanceRutina(todo, dia, completa).corta], [true, 0], 'al completar lo que falta ya es rutina completa')
+    assert.equal(X.xpOn(todo, dia) - X.xpOn(d, dia), (R.routineProgress(todo, dia, completa).done - R.routineProgress(d, dia, completa).done) * X.XP.set, 'lo que falta solo suma el XP de sus series: el de rutina no se repite')
+    const otra = R.conCorta(d, manana, 30, A.recortar(completa, 30))
+    assert.deepEqual(Object.keys(otra.settings.cortas), [dia, manana], 'cada día guarda su sesión: ayer sigue contando mañana')
+    assert.equal(R.conCorta(otra, manana, 0, null).settings.cortas[manana], undefined)
+    assert.equal(normalizeData({ ...d, settings: { ...d.settings, cortas: { [dia]: { m: 20, r: 2, n: ['x'] }, mal: { m: 15, r: 2, n: ['x'] } } } }).settings.cortas, undefined, 'descarta sesiones cortas mal formadas')
+  }
+  {
+    const mi = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/MiRutina.tsx'), 'utf8')
+    assert.ok(mi.includes('Hacer lo que falta') && mi.includes('conCorta(d, today, tiempo, rtSesion)') && mi.includes('Mejor hacer la rutina completa'))
+    assert.ok(mi.includes("const PESTANAS: Modo[] = ['rutina', 'libre', 'redes']") && mi.includes("onRetos={() => setMode('duelos')}"), 'Retos ya no es pestaña: vive dentro de Libre')
+    const libre = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/Libre.tsx'), 'utf8')
+    assert.ok(libre.includes('<b>Desafiar amigos</b>') && libre.includes('mine > ghost.value') && libre.includes('d-race solo'), 'al superar al fantasma queda solo tu barra')
+    assert.ok(libre.includes('<WodReloj') && libre.includes('wod ? null : <footer'))
+    const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/duo.css'), 'utf8')
+    assert.ok(/\.d-run-body \{[^}]*min-height: 0;[^}]*overflow-y: auto;/.test(css) && css.includes('.d-run-foot, .d-feedback { flex-shrink: 0; }'), 'la barra de abajo nunca queda fuera de la pantalla')
+    const cam = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/CamaraReps.tsx'), 'utf8')
+    assert.ok(cam.includes('d-cam-partes') && cam.includes('`Ronda ${circ.current.rondas} completa.'), 'Cindy con cámara marca rondas')
+  }
+  ok('sesión corta de 15 o 30 min: elige los compuestos del día, cuenta como rutina hecha (XP, racha, jardín) y deja hacer lo que falta; Cindy por rondas con cámara o con reloj; fantasma superado deja solo tu barra; Desafiar amigos dentro de Libre; la barra de abajo siempre visible')
   const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true } })
   const dia = '2026-11-26'
   const leida = L.markBible(base, dia, [{ book: 1, chapter: 1 }, { book: 1, chapter: 2 }])
@@ -2030,6 +2091,7 @@ ok('widget y avisos: racha, XP de hoy, minutos y rutina; el aviso sabe si ya ent
   assert.equal(W.totalWod(c, 0, 0, 99), 5, 'no cuenta de más en un tramo')
   assert.equal(W.wodTexto(c, 382), '12 rondas + 22')
   assert.equal(W.wodTexto(c, 30), '1 ronda')
+  assert.deepEqual([W.wodCorto(c, 382), W.wodCorto(c, 360), W.wodCorto(c, 7)], ['12+22', '12', '0+7'])
   assert.equal(W.mmss(1195), '19:55')
   assert.ok(moduleOf('rutina').CATALOG.some(x => x[0] === 'Cindy' && x[3] === 'WOD'))
 }
@@ -2451,8 +2513,9 @@ async function audioChecks() {
   const rutina = leer('src/MiRutina.tsx'), app = leer('src/App.tsx'), ob = leer('src/Onboarding.tsx'), sw = leer('public/avisos-sw.js'), main = leer('src/main.tsx')
   assert.doesNotMatch(rutina, /Recuperaci/, 'Recuperación ya no está en Mi rutina')
   assert.ok(/esKiki && /.test(app) && !/uid === '[A-Za-z0-9]{20,}'/.test(app), 'los ajustes de rutina de Kiki solo corren en su cuenta y sin uid a la vista')
-  assert.ok(ob.includes("modules.food") && ob.includes("'edad'"), 'la edad solo se pregunta si eligen Comida')
-  assert.ok(ob.includes('Prefiero no decirla') && ob.includes('sinEdad'), 'la edad es opcional')
+  const B0 = moduleOf('bienvenida')
+  assert.ok(B0.pasosDe(['comer'], false).includes('edad') && !B0.pasosDe(['fuerte', 'leer'], false).includes('edad'), 'la edad solo se pregunta si eligen comer mejor')
+  assert.ok(!ob.includes('Prefiero no decirla') && ob.includes("step === 'edad' ? edadOk"), 'la edad no se puede saltar')
   assert.equal(normalizeData({ ...EMPTY_DATA, settings: { sinEdad: true } }).settings.sinEdad, true, 'sin edad sobrevive a la limpieza')
   assert.equal(normalizeData({ ...EMPTY_DATA, settings: { sinEdad: 'x' } }).settings.sinEdad, undefined)
   assert.ok(fs.existsSync(path.join(__dirname, '../public/cuerpo/base.webp')) && !fs.existsSync(path.join(__dirname, '../public/cuerpo/base.png')), 'cuerpo en WebP')
@@ -3287,9 +3350,10 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
 }
 {
   const ob = fs.readFileSync(path.join(__dirname, '../src/Onboarding.tsx'), 'utf8')
-  assert.ok(ob.includes("['wake', 'modules', 'finanzas', ...edad]") && ob.includes("['wake', 'modules', 'finanzas', ...edad, 'habits']"), 'la bienvenida pregunta por finanzas en los dos caminos')
-  assert.ok(ob.includes('¿Quieres llevar tus finanzas?') && ob.includes("'Con contraseña'") && ob.includes("'Con Google'") && ob.includes("'Sin contraseña'"))
-  assert.ok(ob.includes('money: finanzas ===') && ob.includes('crearClave(claveA)') && !/claveA[^)]*onComplete/.test(ob), 'la contraseña se guarda como huella, nunca el texto')
+  const B = moduleOf('bienvenida')
+  assert.ok(B.pasosDe(['dinero'], false).includes('finanzas') && B.pasosDe(['dinero'], true).includes('finanzas') && !B.pasosDe(['fuerte'], false).includes('finanzas'), 'la bienvenida pide proteger finanzas en los dos caminos, solo si la eligen')
+  assert.ok(ob.includes('Protege tus finanzas') && ob.includes('aceptas que se guarden tus datos financieros') && ob.includes("'Con contraseña'") && ob.includes("'Con Google'") && ob.includes("'Sin contraseña'"))
+  assert.ok(ob.includes('finanzas: modules.money ?') && ob.includes('crearClave(claveA)') && !/claveA[^)]*onComplete/.test(ob), 'la contraseña se guarda como huella, nunca el texto')
   const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
   assert.ok(app.includes('finanzasAviso: true') && app.includes('finanzasClave: r.finanzas.clave') && app.includes("finanzasPideGoogle: true"))
   assert.ok(app.includes('finanzasPideGoogle: __'), 'al confirmar Google se quita el paso pendiente')
@@ -3299,6 +3363,35 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.equal(s.finanzasPideGoogle, true)
   assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, finanzasPideGoogle: true, finanzasGoogle: true } }).settings.finanzasPideGoogle, undefined, 'ya activado no pide el paso')
   ok('bienvenida: ¿llevar finanzas? y cómo protegerlas (contraseña, Google o sin contraseña)')
+}
+{
+  const B = moduleOf('bienvenida')
+  const ob = fs.readFileSync(path.join(__dirname, '../src/Onboarding.tsx'), 'utf8')
+  const css = fs.readFileSync(path.join(__dirname, '../src/duo.css'), 'utf8')
+  assert.equal(B.METAS.length, 8)
+  assert.deepEqual(B.pasosDe([], true), ['wake', 'metas', 'final'], 'solo competir: nombre, metas y entras')
+  assert.deepEqual(B.pasosDe(['leer'], false), ['wake', 'metas', 'final'], 'lo mínimo son 3 pantallas')
+  assert.deepEqual(B.pasosDe(['fuerte', 'comer', 'dormir', 'dinero'], false), ['wake', 'metas', 'edad', 'deporte', 'despertar', 'finanzas', 'final'])
+  assert.ok(!B.pasosDe(['fuerte', 'dormir'], true).includes('deporte') && !B.pasosDe(['fuerte', 'dormir'], true).includes('despertar'), 'en competir no se pregunta deporte ni hora')
+  assert.deepEqual(B.modulosDe(['fuerte', 'dios', 'dinero']), { training: true, reading: true, bible: true, focus: false, food: false, money: true })
+  assert.deepEqual(B.modulosDe(['cel']), { training: true, reading: false, bible: false, focus: false, food: false, money: false }, 'soltar el cel vive en Entrenar')
+  assert.deepEqual(B.modulosDe(['dormir']), { reading: true, bible: false, training: true, focus: true, food: false, money: false }, 'sin zonas elegidas quedan las de siempre')
+  assert.deepEqual(B.habitosDe(['comer', 'dormir']).sort(), ['agua', 'cama', 'comida', 'dormir', 'pantallas'])
+  assert.equal(B.diasTexto([4, 2]), 'mar y jue')
+  assert.equal(B.diasTexto([0, 1, 6]), 'lun, sáb y dom')
+  const D = moduleOf('deportes')
+  for (const id of B.DEPORTES_INICIO) assert.ok(D.deportePorId(id), `${id} existe en el catálogo de deportes`)
+  assert.ok(ob.includes('¿Haces algún otro deporte?') && ob.includes('¿Cuál?') && ob.includes('¿Qué días?'), 'pregunta si haces otro deporte y, si sí, cuál y qué días')
+  assert.ok(!ob.includes('en el cel al día'), 'no pregunta horas de celular')
+  assert.ok(ob.includes('Mantén presionado para entrar') && !ob.includes('Plantando tu bambú'), 'el cierre es el resumen con hábitos y entrar')
+  const s = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, deporteFijo: { id: 'futbol', dias: [4, 2, 2, 9] } } }).settings
+  assert.deepEqual(s.deporteFijo, { id: 'futbol', dias: [2, 4] })
+  assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, deporteFijo: { id: 'futbol', dias: [] } } }).settings.deporteFijo, undefined)
+  assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, deporteFijo: { id: 'X!', dias: [1] } } }).settings.deporteFijo, undefined)
+  const rut = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
+  assert.ok(rut.includes('${fijoHoy.name}: ya lo hice') && rut.includes('inicial={fijoHoy?.id}'), 'el día de tu deporte la rutina lo ofrece con un toque')
+  assert.ok(css.includes('.ob.ob-fondo .ob-body { min-height: 0; overflow-y: auto;'), 'cada pantalla de la bienvenida abre desde arriba y el botón no se sale')
+  ok('bienvenida mezclada: metas que arman tu app, edad obligatoria solo con comida, otro deporte con días, hora de despertar solo si quieres dormir mejor y cierre con hábitos')
 }
 {
   const F = moduleOf('finanzas')

@@ -126,6 +126,30 @@ export function routineProgress(data: AppData, day: string, rt: Routine): { done
   const steps = stepsOf(rt)
   return { done: steps.filter(st => doneCount(data, day, st.item) >= st.slot).length, total: steps.length }
 }
+export function cortaDe(data: AppData, day: string, rt: Routine): Routine | null {
+  const c = data.settings.cortas?.[day]
+  if (!c) return null
+  const items = c.n.flatMap(n => { const i = rt.items.find(x => x.name === n); return i ? [{ ...i, rounds: undefined, when: undefined }] : [] })
+  return items.length ? { ...rt, rounds: c.r, items } : null
+}
+export type Avance = { done: number; total: number; hecha: boolean; corta: 0 | 15 | 30 }
+export function avanceRutina(data: AppData, day: string, rt: Routine): Avance {
+  const p = routineProgress(data, day, rt)
+  if (p.total > 0 && p.done >= p.total) return { ...p, hecha: true, corta: 0 }
+  const corta = cortaDe(data, day, rt)
+  if (corta) {
+    const c = routineProgress(data, day, corta)
+    if (c.total > 0 && c.done >= c.total) return { ...p, hecha: true, corta: data.settings.cortas![day].m }
+  }
+  return { ...p, hecha: false, corta: 0 }
+}
+export function conCorta(data: AppData, day: string, minutos: 0 | 15 | 30, sesion: Routine | null): AppData {
+  const cortas = { ...(data.settings.cortas ?? {}) }
+  if (minutos && sesion && sesion.items.length) cortas[day] = { m: minutos, r: sesion.rounds, n: sesion.items.map(i => i.name) }
+  else delete cortas[day]
+  const dias = Object.keys(cortas).sort().slice(-90)
+  return { ...data, settings: { ...data.settings, cortas: dias.length ? Object.fromEntries(dias.map(d => [d, cortas[d]])) : undefined } }
+}
 export function minutosRutina(data: AppData, day: string, rt: Routine, desde: number, ahora = Date.now()): number {
   const nombres = new Set(rt.items.map(i => i.name))
   const ats = data.sets.filter(x => x.day === day && nombres.has(x.exercise) && x.note !== 'camara' && x.note !== 'redes').map(x => x.at)

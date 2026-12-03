@@ -2,16 +2,16 @@ import { useState } from 'react'
 import { Sheet } from './Sheet'
 import { DuoIcon } from './DuoIcons'
 import { haptic } from './lib/haptic'
-import { ajusteDe, buscarDeportes, decision, deporteActivity, DURACIONES, INTENSIDADES, type Deporte } from './lib/deportes'
+import { ajusteDe, buscarDeportes, decision, deporteActivity, deportePorId, DURACIONES, INTENSIDADES, type Deporte } from './lib/deportes'
 import { dateKey, type AppData } from './lib/model'
 import { planOf, weekIndex } from './lib/rutina'
 
 type Commit = (update: (d: AppData) => AppData) => void
 
-export function DeporteSheet({ data, commit, onClose, onMessage }: { data: AppData; commit: Commit; onClose: () => void; onMessage: (t: string) => void }) {
+export function DeporteSheet({ data, commit, onClose, onMessage, inicial }: { data: AppData; commit: Commit; onClose: () => void; onMessage: (t: string) => void; inicial?: string }) {
   const today = dateKey()
   const [q, setQ] = useState('')
-  const [dep, setDep] = useState<Deporte | null>(null)
+  const [dep, setDep] = useState<Deporte | null>(() => deportePorId(inicial))
   const [otro, setOtro] = useState<string | null>(null)
   const [min, setMin] = useState(60)
   const [int, setInt] = useState(2)

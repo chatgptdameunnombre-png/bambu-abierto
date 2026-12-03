@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { DEPORTES } from './lib/deportes'
+import { DIAS } from './lib/bienvenida'
 import { supabase } from './lib/supabase'
 import { correoVerificado, cuenta, errorDeCuenta, mandarVerificacion, revisarVerificacion, setLocalOnly } from './lib/firebase'
 import { readScope } from './lib/storage'
@@ -63,6 +65,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
   const mods = modulesOf(data.settings)
   const plan = planOf(data)
   const set = (patch: Partial<AppData['settings']>) => commit(d => ({ ...d, settings: { ...d.settings, ...patch } }))
+  const fijo = data.settings.deporteFijo
   const setPlan = (patch: Partial<typeof plan>) => set({ train: { ...planOf(data), ...patch } })
 
   useEffect(() => {
@@ -134,6 +137,13 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       <Toggle on={plan.lock} onClick={() => setPlan({ lock: !plan.lock })} title="Candado de redes" text="Si a esa hora no has entrenado, Instagram y TikTok no se abren hasta que lo hagas." />
       <label className="d-field">Descanso entre rondas</label>
       <div className="d-seg">{[0, 30, 60, 90, 120].map(n => <button key={n} type="button" className={plan.restSeconds === n ? 'on' : ''} onClick={() => setPlan({ restSeconds: n })}>{n ? `${n}s` : 'Sin'}</button>)}</div>
+      <label className="d-field">Tu otro deporte<select className="d-input" value={fijo?.id ?? ''} onChange={e => set({ deporteFijo: e.target.value ? { id: e.target.value, dias: fijo?.dias ?? [] } : undefined })}>
+        <option value="">Ninguno</option>{DEPORTES.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+      </select></label>
+      {fijo && <>
+        <div className="d-chips">{DIAS.map(([d, l]) => <button key={d} type="button" className={fijo.dias.includes(d) ? 'on' : ''} aria-pressed={fijo.dias.includes(d)} onClick={() => set({ deporteFijo: { id: fijo.id, dias: fijo.dias.includes(d) ? fijo.dias.filter(x => x !== d) : [...fijo.dias, d].sort() } })}>{l}</button>)}</div>
+        <p className="d-hint left">{fijo.dias.length ? 'Esos días tu rutina te pregunta si jugaste y se ajusta.' : 'Marca qué días lo practicas.'}</p>
+      </>}
     </div>}
 
     <div className="d-card">

@@ -1,6 +1,6 @@
 import { activeHabits, dateKey, type AppData, type HabitDef } from './model'
 import { realReading } from './progress'
-import { routineFor, routineProgress } from './rutina'
+import { avanceRutina, routineFor } from './rutina'
 import { walkDone } from './cardio'
 
 export const GOOD = 0.8
@@ -32,8 +32,8 @@ export function dayScore(data: AppData, day: string): DayScore {
   const rt = data.settings.modules?.training === false ? null : routineFor(data, day)
   let trained: number | null = null
   if (rt) {
-    const p = routineProgress(data, day, rt)
-    trained = p.total ? p.done / p.total : 0
+    const p = avanceRutina(data, day, rt)
+    trained = p.hecha ? 1 : p.total ? p.done / p.total : 0
     done += trained
     total += 1
   }

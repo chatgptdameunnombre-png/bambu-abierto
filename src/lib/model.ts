@@ -132,7 +132,10 @@ export type Settings = {
   presupuestos?: Record<string, number>
   chin2811?: boolean
   hoyNo?: { day: string; names: string[] }
+  cortas?: Record<string, Corta>
+  deporteFijo?: { id: string; dias: number[] }
 }
+export type Corta = { m: 15 | 30; r: number; n: string[] }
 /** `north` es en quién te quieres convertir, con tus palabras. La reflexión de la noche te lo pregunta. */
 export type Profile = { name: string; onboardingComplete: boolean; north?: string }
 
@@ -403,6 +406,23 @@ export function cleanDeudaRow(value: Rec): Deuda | null {
   if (!id || !quien || !tipo || monto === undefined) return null
   return compact({ id, tipo, quien, monto, nota: cleanText(value.nota, 120) || undefined, fecha: isDay(value.fecha) ? value.fecha : undefined, at: stamp(value.at) ?? 0 }) as Deuda
 }
+function cleanDeporteFijo(v: unknown): { id: string; dias: number[] } | undefined {
+  if (!isRecord(v) || typeof v.id !== 'string' || !/^[a-z]{2,20}$/.test(v.id) || !Array.isArray(v.dias)) return undefined
+  const dias = [...new Set(v.dias.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort()
+  return dias.length ? { id: v.id, dias } : undefined
+}
+function cleanCortas(v: unknown): Record<string, Corta> | undefined {
+  if (!isRecord(v)) return undefined
+  const out: Record<string, Corta> = {}
+  for (const k of Object.keys(v).filter(isDay).sort().slice(-90)) {
+    const c = v[k]
+    if (!isRecord(c) || (c.m !== 15 && c.m !== 30) || !Array.isArray(c.n)) continue
+    const n = [...new Set(c.n.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 80))].slice(0, 8)
+    const r = typeof c.r === 'number' && c.r >= 1 && c.r <= 6 ? Math.round(c.r) : 2
+    if (n.length) out[k] = { m: c.m, r, n }
+  }
+  return Object.keys(out).length ? out : undefined
+}
 function cleanPresupuestos(v: unknown): Record<string, number> | undefined {
   if (!isRecord(v)) return undefined
   const out: Record<string, number> = {}
@@ -587,6 +607,8 @@ export function cleanSettings(value: unknown): Settings {
     chin2811: v.chin2811 === true ? true : undefined,
     presupuestos: cleanPresupuestos(v.presupuestos),
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
+    cortas: cleanCortas(v.cortas),
+    deporteFijo: cleanDeporteFijo(v.deporteFijo),
     tablas: cleanTablas(v.tablas),
     amigos: cleanAmigos(v.amigos),
     aprobados: cleanAmigos(v.aprobados),

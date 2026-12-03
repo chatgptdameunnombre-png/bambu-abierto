@@ -87,10 +87,65 @@ export function planArmado(base: TrainPlan, r: Respuestas): TrainPlan {
 }
 
 export type Tiempo = 0 | 15 | 30
+type Familia = 'jalonV' | 'jalonH' | 'empujeH' | 'empujeV' | 'fondo' | 'rodilla' | 'cadera' | 'core' | 'planche' | 'lever' | 'biceps' | 'otro'
+const VALOR: [RegExp, number, Familia][] = [
+  [/estiramiento|practica de|correr|caminar|bici|movilidad|calentamiento/, 0, 'otro'],
+  [/colgarse|superman|compresion|talon|pantorrilla|antebrazo|muneca|cuello|negativas de handstand|despegar pies|toque de hombros|agarre/, 1, 'otro'],
+  [/curl|bicep/, 5, 'biceps'],
+  [/muscle up/, 8, 'jalonV'],
+  [/australiana|remo/, 9, 'jalonH'],
+  [/dominada|chin up|pull up/, 10, 'jalonV'],
+  [/handstand push|pike push/, 10, 'empujeV'],
+  [/handstand|parado de cabeza/, 4, 'empujeV'],
+  [/fondos? en banco/, 8, 'fondo'],
+  [/fondo/, 10, 'fondo'],
+  [/planche lean/, 4, 'planche'],
+  [/planche|ranita|cuervo/, 7, 'planche'],
+  [/lever/, 7, 'lever'],
+  [/lagartijas? (inclinada|en rodillas|con toque)/, 6, 'empujeH'],
+  [/lagartija|push up|flexion/, 9, 'empujeH'],
+  [/pistol|bulgara/, 10, 'rodilla'],
+  [/sentadilla|squat|desplante|zancada/, 9, 'rodilla'],
+  [/wall sit/, 4, 'rodilla'],
+  [/nordic/, 8, 'cadera'],
+  [/puente de gluteo sostenido/, 6, 'cadera'],
+  [/puente|bisagra|peso muerto/, 7, 'cadera'],
+  [/leg raise|elevaciones de pierna|toes to bar|dragon/, 8, 'core'],
+  [/l sit|hollow|v-up/, 7, 'core'],
+  [/plancha lateral|aguante isometrico/, 5, 'core'],
+  [/plancha/, 6, 'core'],
+  [/abs|abdom|crunch|russian|cracker/, 5, 'core'],
+]
+const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function valorDe(item: RoutineItem): { valor: number; familia: Familia } {
+  if (item.kind === 'free' || item.when === 'after') return { valor: 0, familia: 'otro' }
+  const n = plano(item.name)
+  const v = VALOR.find(([re]) => re.test(n))
+  return v ? { valor: v[1], familia: v[2] } : { valor: 5, familia: 'otro' }
+}
+const REPITE = 2
+export function elegirCorta(rt: Routine, cuantos: number): RoutineItem[] {
+  const vistos = new Set<string>()
+  const lista = rt.items.filter(i => !vistos.has(i.name) && !!vistos.add(i.name)).map((item, orden) => ({ item, orden, ...valorDe(item) })).filter(c => c.valor >= 4)
+  const usadas = new Map<Familia, number>()
+  const elegidos: typeof lista = []
+  while (elegidos.length < cuantos) {
+    const libres = lista.filter(c => !elegidos.includes(c))
+    if (!libres.length) break
+    const puntos = (c: typeof lista[number]) => c.valor - REPITE * (c.familia === 'otro' ? 0 : usadas.get(c.familia) ?? 0)
+    const mejor = libres.reduce((a, b) => puntos(b) > puntos(a) ? b : a)
+    elegidos.push(mejor)
+    usadas.set(mejor.familia, (usadas.get(mejor.familia) ?? 0) + 1)
+  }
+  return elegidos.sort((a, b) => a.orden - b.orden).map(c => c.item)
+}
+export function recortable(rt: Routine): boolean {
+  return elegirCorta(rt, 3).length >= 3 && rt.items.length > 3
+}
 export function recortar(rt: Routine, minutos: Tiempo): Routine {
-  if (!minutos) return rt
-  const circuito = rt.items.filter(i => !i.when)
-  return { ...rt, rounds: minutos === 15 ? 2 : Math.min(3, rt.rounds), items: circuito.slice(0, minutos === 15 ? 3 : 5).map(i => ({ ...i, rounds: undefined })) }
+  if (!minutos || !recortable(rt)) return rt
+  const items = elegirCorta(rt, minutos === 15 ? 3 : 5)
+  return { ...rt, rounds: minutos === 15 ? 2 : Math.min(3, rt.rounds), items: items.map(i => ({ ...i, rounds: undefined, when: undefined })) }
 }
 export function minutosDe(rt: Routine, descanso: number): number {
   const series = rt.items.reduce((a, i) => a + roundsOf(rt, i) * (i.sides ? 2 : 1), 0)

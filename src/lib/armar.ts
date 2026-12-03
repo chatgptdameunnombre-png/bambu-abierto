@@ -142,9 +142,18 @@ export function elegirCorta(rt: Routine, cuantos: number): RoutineItem[] {
 export function recortable(rt: Routine): boolean {
   return elegirCorta(rt, 3).length >= 3 && rt.items.length > 3
 }
+const HABILIDAD: Familia[] = ['planche', 'lever']
+export function habilidadDe(rt: Routine, ya: RoutineItem[]): RoutineItem | null {
+  if (ya.some(i => HABILIDAD.includes(valorDe(i).familia))) return null
+  const opciones = rt.items.filter(i => { const v = valorDe(i); return v.valor >= 7 && HABILIDAD.includes(v.familia) })
+  const jala = ya.some(i => ['jalonV', 'jalonH'].includes(valorDe(i).familia))
+  return opciones.find(i => valorDe(i).familia === (jala ? 'lever' : 'planche')) ?? opciones[0] ?? null
+}
 export function recortar(rt: Routine, minutos: Tiempo): Routine {
   if (!minutos || !recortable(rt)) return rt
-  const items = elegirCorta(rt, minutos === 15 ? 3 : 5)
+  const base = elegirCorta(rt, minutos === 15 ? 3 : 5)
+  const hab = minutos === 15 ? habilidadDe(rt, base) : null
+  const items = hab ? rt.items.filter(i => i === hab || base.includes(i)) : base
   return { ...rt, rounds: minutos === 15 ? 2 : Math.min(3, rt.rounds), items: items.map(i => ({ ...i, rounds: undefined, when: undefined })) }
 }
 export function minutosDe(rt: Routine, descanso: number): number {

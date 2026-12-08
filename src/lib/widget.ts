@@ -1,7 +1,7 @@
-import type { AppData } from './model'
+import { modulesOf, type AppData } from './model'
 import { gardenStats, shiftDay } from './jardin'
 import { DAILY_GOAL, levelOf, totalXp, xpOn } from './xp'
-import { avanceRutina, routineFor } from './rutina'
+import { avanceRutina, doneCount, planOf, roundsOf, routineFor } from './rutina'
 import { saldo } from './minutos'
 import type { EstadoAvisos, EstadoWidget } from './firebase'
 import { esCompetir } from './modo'
@@ -182,4 +182,14 @@ Script.setWidget(w)
 if (config.runsInApp) await (fam === "small" ? w.presentSmall() : w.presentMedium())
 Script.complete()
 `
+}
+
+const limpio = (t: string, n: number) => t.replace(/[|\n]/g, ' ').trim().slice(0, n)
+export function relojWidget(data: AppData, today: string): { rt: string; hab: string; cu: string } {
+  const rt = routineFor(data, today)
+  const filas = rt ? [`${limpio(rt.title, 30)}|${rt.rounds}|${planOf(data).restSeconds || data.settings.restSeconds || 60}`, ...rt.items.slice(0, 24).map(i => [limpio(i.name, 40), i.kind, i.target, roundsOf(rt, i), i.when === 'before' ? 'b' : i.when === 'after' ? 'a' : 'c', i.sides ? 1 : 0, doneCount(data, today, i)].join('|'))] : []
+  const hechos = new Set(data.habits[today] ?? [])
+  const hab = data.settings.habits.filter(h => !h.archived && !h.auto).slice(0, 12).map(h => `${limpio(h.id, 30)}|${limpio(h.label, 30)}|${hechos.has(h.id) ? 1 : 0}`)
+  const cu = modulesOf(data.settings).money ? data.cuentas.filter(c => !c.archivada).sort((a, b) => a.orden - b.orden).slice(0, 6).map(c => `${limpio(c.id, 40)}|${limpio(c.nombre, 24)}`) : []
+  return { rt: filas.join('\n').slice(0, 1800), hab: hab.join('\n').slice(0, 900), cu: cu.join('\n').slice(0, 500) }
 }

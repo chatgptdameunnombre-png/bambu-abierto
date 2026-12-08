@@ -2331,6 +2331,42 @@ async function nubeChecks() {
   ok('nube de punta a punta: 1,201 registros, token vencido, cuentas separadas, cuenta privada con solicitud y aceptación, pase del candado, widget y avisos que nadie más puede cambiar, retos donde cada quien marca una sola vez y puede salirse, reporte de fallas y borrado completo (con los reportes)')
   srv.closeAllConnections(); srv.close()
 }
+{
+  const W = moduleOf('widget'), Rl = moduleOf('reloj'), R = moduleOf('rutina')
+  const dia = '2026-12-07'
+  const rt = { title: 'Empuje', rounds: 2, items: [{ id: 'a', name: 'Lagartijas', kind: 'reps', target: 10 }, { id: 'b', name: 'Plancha', kind: 'seconds', target: 30, when: 'after', rounds: 1 }] }
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, modules: { reading: true, bible: true, training: true, focus: true, food: true, money: true }, train: { deadline: '19:00', lock: false, restSeconds: 75, week: [rt, rt, rt, rt, rt, rt, rt] } }, cuentas: [{ id: 'c2', nombre: 'Débito', tipo: 'debito', inicial: 0, orden: 1, at: 0 }, { id: 'c1', nombre: 'Efectivo', tipo: 'efectivo', inicial: 0, orden: 0, at: 0 }] })
+  const w = W.relojWidget(d, dia)
+  assert.equal(w.rt, 'Empuje|2|75\nLagartijas|reps|10|2|c|0|0\nPlancha|seconds|30|1|a|0|0')
+  assert.ok(w.hab.includes('english|Inglés|0') && !w.hab.includes('pushups'), 'hábitos manuales, sin los automáticos')
+  assert.equal(w.cu, 'c1|Efectivo\nc2|Débito')
+  const at = 1796700000
+  const regs = [
+    { name: 'n1', id: `${at}001`, tipo: 'serie', cantidad: 12, nota: 'Lagartijas', extra: 'reps', dia, hora: '07:10' },
+    { name: 'n2', id: `${at}002`, tipo: 'serie', cantidad: 12, nota: 'Lagartijas', extra: 'reps', dia, hora: '07:12' },
+    { name: 'n3', id: `${at}003`, tipo: 'serie', cantidad: 35, nota: 'Plancha', extra: 'seconds', dia, hora: '07:15' },
+    { name: 'n4', id: `${at}004`, tipo: 'habito', cantidad: 1, nota: 'english', extra: '', dia, hora: '08:00' },
+    { name: 'n5', id: `${at}005`, tipo: 'gasto', cantidad: 15050, nota: 'Comida', extra: 'c2', dia, hora: '14:00' },
+    { name: 'n6', id: `${at}006`, tipo: 'gasto', cantidad: 2000, nota: 'Transporte', extra: 'borrada', dia, hora: '15:00' },
+    { name: 'n7', id: `${at}007`, tipo: 'habito', cantidad: 1, nota: 'no-existe', extra: '', dia, hora: '08:00' },
+  ]
+  const d2 = Rl.aplicarReloj(d, regs)
+  assert.equal(Rl.aplicarReloj(d2, regs), d2, 'importar dos veces no duplica nada')
+  assert.equal(d2.sets.length, 3)
+  assert.deepEqual(d2.sets.find(s => s.exercise === 'Plancha'), { id: `reloj-${at}003`, day: dia, at: (at) * 1000, exercise: 'Plancha', seconds: 35 })
+  assert.equal(R.avanceRutina(d2, dia, R.routineFor(d2, dia)).hecha, true, 'las series del reloj cuentan para la rutina')
+  assert.deepEqual(d2.habits[dia], ['english'])
+  assert.equal(d2.movimientos.length, 2)
+  assert.deepEqual(d2.movimientos[0], { id: `reloj-${at}005`, tipo: 'gasto', monto: 15050, cuenta: 'c2', categoria: 'Comida', day: dia, at: at * 1000, nota: 'Desde el reloj' })
+  assert.equal(d2.movimientos[1].cuenta, 'c1', 'cuenta que ya no existe: va a la primera')
+  assert.equal(W.relojWidget(d2, dia).rt.split('\n')[1].endsWith('|2'), true, 'el reloj ve lo ya hecho')
+  const d3 = Rl.aplicarReloj(d2, [{ name: 'n8', id: `${at}008`, tipo: 'habito', cantidad: 0, nota: 'english', extra: '', dia, hora: '09:00' }])
+  assert.deepEqual(d3.habits[dia], [], 'desmarcar desde el reloj')
+  assert.equal(Rl.aplicarReloj(d, [{ name: 'x', id: 'abc', tipo: 'gasto', cantidad: 100, nota: '', extra: '', dia: 'mal', hora: '' }]), d, 'registros raros se ignoran')
+  const sinCuentas = Rl.aplicarReloj({ ...d, cuentas: [] }, [regs[4]])
+  assert.equal(sinCuentas.movimientos.length, 0, 'sin cuentas no se inventa una')
+  ok('Bambú en el reloj: el widget manda rutina, hábitos y cuentas; lo del reloj (series, hábitos, gastos) entra una sola vez')
+}
 require('./share-auth.cjs')().then(() => audioChecks()).then(() => syncChecks()).then(() => nubeChecks()).then(() => versionChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
 
 // NFC preserves elapsed time immediately, and a repeated finish cannot duplicate it.

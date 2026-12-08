@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { dateKey, modulesOf, type AppData } from './lib/model'
-import { borrarWidget, cuenta, deudasAvisos, estadoAvisos, fijosAvisos, guardarWidget, misRetos, urlWidget } from './lib/firebase'
+import { borrarReloj, borrarWidget, cuenta, deudasAvisos, estadoAvisos, fijosAvisos, guardarWidget, leerReloj, misRetos, urlWidget, type EstadoWidget } from './lib/firebase'
+import { aplicarReloj } from './lib/reloj'
 import { fechasCobros, fechasFijos, fechasPagos } from './lib/finanzas'
 import { estadoReto } from './lib/retos'
-import { ESTILOS_WIDGET, estadoParaAvisos, estadoWidget, scriptWidget, type EstiloWidget } from './lib/widget'
+import { ESTILOS_WIDGET, estadoParaAvisos, estadoWidget, relojWidget, scriptWidget, type EstiloWidget } from './lib/widget'
 import { AvisoTarde, activar, apagar, estado, type Estado } from './lib/avisos'
 import { nuevaLlave } from './lib/minutos'
 import { DuoIcon } from './DuoIcons'
@@ -14,6 +15,7 @@ const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v) } c
 const olvidar = (...ks: string[]) => { try { for (const k of ks) localStorage.removeItem(k) } catch { return } }
 
 let conRetos = true
+let conReloj = true
 let retosCache: { uid: string; at: number; n: number } | null = null
 async function retosPendientes(uid: string): Promise<number> {
   if (retosCache?.uid === uid && Date.now() - retosCache.at < 5 * 60000) return retosCache.n
@@ -32,12 +34,18 @@ export function usePublicarEstado(data: AppData, uid: string | undefined) {
     const t = window.setTimeout(() => {
       const hoy = dateKey()
       if (llave) {
-        void retosPendientes(uid).then(n => {
-          const e = estadoWidget(data, hoy, n), k = `${llave}|${JSON.stringify(e)}`
+        void retosPendientes(uid).then(async n => {
+          const base = estadoWidget(data, hoy, n), e: EstadoWidget = conReloj ? { ...base, ...relojWidget(data, hoy) } : base, k = `${llave}|${JSON.stringify(e)}`
           if (leer('bambu.widget.ultimo') === k) return
-          const sinRetos = () => { const { retos: _r, ...resto } = e; return guardarWidget(llave, resto) }
-          const enviar = conRetos ? guardarWidget(llave, e).catch(() => { conRetos = false; return sinRetos() }) : sinRetos()
-          enviar.then(() => guardar('bambu.widget.ultimo', k)).catch(() => undefined)
+          const sinRetos = (x: EstadoWidget) => { const { retos: _r, ...resto } = x; return resto }
+          const sinReloj = (x: EstadoWidget) => { const { rt: _a, hab: _b, cu: _c, ...resto } = x; return resto }
+          const pasos: [EstadoWidget, () => void][] = []
+          if (conReloj) pasos.push([conRetos ? e : sinRetos(e), () => { conReloj = false }])
+          if (conRetos) pasos.push([sinReloj(e), () => { conRetos = false }])
+          pasos.push([sinRetos(sinReloj(e)), () => undefined])
+          for (const [cuerpo, fallo] of pasos) {
+            try { await guardarWidget(llave, cuerpo); guardar('bambu.widget.ultimo', k); return } catch { fallo() }
+          }
         })
       }
       if (avisos) {
@@ -51,6 +59,29 @@ export function usePublicarEstado(data: AppData, uid: string | undefined) {
     }, 3000)
     return () => window.clearTimeout(t)
   }, [data, uid])
+}
+
+export function useReloj(data: AppData, uid: string | undefined, commit: Commit) {
+  const llave = data.settings.widget?.llave
+  useEffect(() => {
+    if (!uid || !llave) return
+    let vivo = true, ocupado = false
+    const correr = async () => {
+      if (ocupado || document.hidden) return
+      ocupado = true
+      try {
+        const regs = await leerReloj(uid)
+        if (!vivo || !regs.length) return
+        commit(d => aplicarReloj(d, regs))
+        await borrarReloj(regs.map(r => r.name))
+      } catch { return } finally { ocupado = false }
+    }
+    void correr()
+    const t = window.setInterval(() => { void correr() }, 60000)
+    const alVolver = () => { if (!document.hidden) void correr() }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { vivo = false; window.clearInterval(t); document.removeEventListener('visibilitychange', alVolver) }
+  }, [uid, llave, commit])
 }
 
 export function WidgetSetup({ data, commit, onMessage, cloud }: { data: AppData; commit: Commit; onMessage: (t: string) => void; cloud: boolean }) {

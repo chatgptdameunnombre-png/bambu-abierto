@@ -19,7 +19,7 @@ import { SyncEngine, type SyncStatus } from './lib/sync'
 import { cuenta, cuentaActiva as cloudConfigured, googleFinanzas, remoto, reportarFallo, type Sesion } from './lib/firebase'
 import { logAuth, setAuthLogOwner } from './lib/authLog'
 import { usePublicarPerfil } from './Tablas'
-import { usePublicarEstado } from './Widget'
+import { usePublicarEstado, useReloj } from './Widget'
 import { useFelicitar } from './Felicitar'
 import { OCULTAS_EN_COMPETIR, esCompetir, inicioDe } from './lib/modo'
 import { Consentimiento, aceptar, legalAceptado, mostrarLegal } from './Legal'
@@ -303,6 +303,7 @@ export default function App() {
   const esKiki = useEsCuenta(userId, CUENTA_KIKI)
   usePublicarPerfil(data, cloudConfigured && cloudReady ? userId : undefined)
   usePublicarEstado(data, cloudConfigured && cloudReady ? userId : undefined)
+  useReloj(data, cloudConfigured && cloudReady ? userId : undefined, commit)
   useFelicitar(cloudConfigured && cloudReady && data.settings.tablas ? userId : undefined)
   useEffect(() => {
     if (ready && cloudReady && data.profile.onboardingComplete && !data.settings.rutina2611) commit(d => d.settings.rutina2611 ? d : ajustarRutina2611(d))

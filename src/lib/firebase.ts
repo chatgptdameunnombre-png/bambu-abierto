@@ -389,7 +389,7 @@ export async function leerReto(id: string): Promise<Reto | null> {
   if (!res.ok) return null
   return retoDe(await res.json() as FsDoc & { updateTime?: string })
 }
-export type EstadoWidget = { dia: string; racha: number; nivel: number; xpHoy: number; meta: number; minutos: number; rutina: string; retos?: number }
+export type EstadoWidget = { dia: string; racha: number; nivel: number; xpHoy: number; meta: number; minutos: number; rutina: string; retos?: number; rt?: string; hab?: string; cu?: string }
 export async function guardarWidget(llave: string, e: EstadoWidget): Promise<void> {
   const s = actual
   if (!s) throw new NubeError('SIN_SESION')
@@ -401,6 +401,17 @@ export async function borrarWidget(llave: string): Promise<void> {
 export async function borrarWidgets(uid: string): Promise<void> {
   const docs = await query('', { from: [{ collectionId: 'bambu_widget' }], where: eq('uid', { stringValue: uid }), limit: 20 })
   if (docs.length) await conToken(`${DOCS}:commit`, { writes: docs.map(d => ({ delete: d.name })) })
+}
+export type RegReloj = { name: string; id: string; tipo: string; cantidad: number; nota: string; extra: string; dia: string; hora: string }
+export async function leerReloj(uid: string): Promise<RegReloj[]> {
+  const docs = await query('', { from: [{ collectionId: 'bambu_reloj' }], where: eq('uid', { stringValue: uid }), limit: 100 })
+  return docs.map(d => {
+    const f = fieldsOf(d.fields), txt = (k: string) => typeof f[k] === 'string' ? f[k] as string : ''
+    return { name: d.name, id: idOf(d).split('__')[1] ?? '', tipo: txt('tipo'), cantidad: Number(f.cantidad) || 0, nota: txt('nota'), extra: txt('extra'), dia: txt('dia'), hora: txt('hora') }
+  })
+}
+export async function borrarReloj(names: string[]): Promise<void> {
+  if (names.length) await conToken(`${DOCS}:commit`, { writes: names.map(n => ({ delete: n })) })
 }
 export const urlWidget = (llave: string) => `https://firestore.googleapis.com/v1/${ROOT}/bambu_widget/${llave}?key=${API_KEY}`
 export type Suscripcion = { endpoint: string; p256dh: string; auth: string }

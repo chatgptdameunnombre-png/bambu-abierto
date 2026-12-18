@@ -1,25 +1,90 @@
-# Bambú con las dos versiones: cómo instalarlo
+# Bambú con las dos versiones
 
-Es un solo Bambú donde están la versión de Gael y la de Kiki, completas, y cada quien elige cuál usar. La misma cuenta y la misma base para las dos.
+Un solo Bambú donde están la versión de Gael y la de Kiki, completas, y cada quien elige cuál usar. Cada quien entra con su cuenta y las dos versiones leen la misma base.
+
+## El siguiente paso
+
+Todo está listo y probado en una copia. **Falta instalarlo en el Bambú de Gael.** Hay dos maneras:
+
+**A. Lo instala Gael o su asistente (recomendada).** Sigue los pasos 0 a 4 de aquí abajo, en ese orden. Así no tiene que darle a nadie acceso a su base.
+
+**B. Lo instala Kiki.** Para eso Gael tiene que:
+
+1. Invitar a Kiki al repositorio `GaelProspectlab21/bambu-abierto`, con permiso de escritura.
+2. Invitar a Kiki a su organización de Supabase, con el rol Developer. El acceso a GitHub no incluye la base. **Ojo:** Supabase invita por organización, así que Kiki vería todos los proyectos y datos que tenga ahí. Limitarlo a un solo proyecto solo se puede en los planes Team y Enterprise. El enlace dura 24 horas y al terminar conviene quitar el acceso. ([Documentación de Supabase](https://supabase.com/docs/guides/platform/access-control))
+3. Aprobar el [PR 38](https://github.com/GaelProspectlab21/bambu-abierto/pull/38). Quien abre un PR no puede aprobarlo.
+
+También se pueden combinar: Gael hace los pasos 1 y 2 y aprueba, y Kiki junta el PR y comprueba. Para eso basta la invitación de GitHub.
+
+## Cómo va
+
+| Parte | Estado al 18 de diciembre |
+|---|---|
+| Código de las dos versiones | Listo en el PR 38 |
+| Pruebas automáticas del PR | Pasan |
+| Base y funciones en Supabase | Falta instalar |
+| Página en el link principal | Falta juntar el PR 38 |
+| Cuenta de Kiki | La crea cuando quede arriba |
+| Prueba en iPhone, con Google y con el reloj físico | Después de instalar |
+
+Las dos marcas rojas de Vercel en el PR no son una falla. Piden que Gael autorice el link de prueba, porque el cambio viene de otra cuenta.
+
+## Para qué es
 
 - **Por el momento:** va en el link principal para que compitan Gael y Kiki, cada quien con su estilo.
 - **A largo plazo:** sirve para decidir con cuál se quedan o qué mezclan, y para probar estilos en un solo link.
 
-La de Gael sigue en `/` y es la que sale al entrar. La de Kiki vive en `/kiki/`. Se cambia en Ajustes o en la pantalla de entrada, no flota ningún botón.
+## Cómo se usa
 
-Está armado sobre tu `main` en `10d6e46` (PR 35). Son tres PR, en este orden:
+La de Gael sigue en `/` y es la que sale al entrar. La de Kiki vive en `/kiki/`. Se cambia en Ajustes, en "¿Qué Bambú quieres usar?", o en la pantalla de entrada. El teléfono se acuerda de la última que elegiste.
 
-| # | Rama | Qué trae | Qué instalas tú |
-|---|---|---|---|
-| 1 | `ricardo/cuenta-sin-codigo` | Crear cuenta con correo ya no pide código en la pantalla | Nada |
-| 2 | `ricardo/reloj-y-avisos` | Buzón del reloj, widget con rutina y los avisos de Kiki | Base y tres funciones |
-| 3 | `ricardo/dos-versiones` | La carpeta `kiki/`, el cambio de versión y el sello de medido | Nada |
+![Cambio de versión](capturas/1-cambio-de-version.png)
+
+Lo que contó la cámara o el reloj lleva un sello. Lo escrito a mano no.
+
+![Reloj y sello](capturas/2-reloj-y-sello.png)
+
+![En computadora](capturas/3-compu.png)
+
+Las capturas son de una prueba con cuentas inventadas.
+
+## Qué trae cada PR
+
+Solo hay que juntar el **38**, que ya incluye los otros dos. El 36 y el 37 son las mismas partes por separado, por si quieres revisarlas en pedazos.
+
+| PR | Qué trae | Qué se instala aparte |
+|---|---|---|
+| [36](https://github.com/GaelProspectlab21/bambu-abierto/pull/36) | Crear cuenta con correo ya no pide código en la pantalla | Nada |
+| [37](https://github.com/GaelProspectlab21/bambu-abierto/pull/37) | Buzón del reloj, widget con rutina y los avisos de Kiki | Base y tres funciones |
+| [38](https://github.com/GaelProspectlab21/bambu-abierto/pull/38) | Lo anterior más la carpeta `kiki/`, el cambio de versión y el sello de medido | Lo del 37 |
 
 No hay secretos ni variables nuevas. No se borra ni se cambia ninguna fila.
 
+# Instalación
+
+Si un paso no da lo que dice aquí, detente ahí y no sigas con el siguiente.
+
+## Paso 0. Antes de empezar
+
+1. Revisa el PR 38, sobre todo `supabase/` y `vercel.json`.
+2. Confirma que "pruebas" esté en verde.
+3. Está armado sobre `main` en `10d6e46` (PR 35). Si `main` ya avanzó, primero hay que actualizar la rama y repetir `node checks/features.cjs` y `pnpm build`.
+4. Baja la rama:
+
+```bash
+gh pr checkout 38
+```
+
 ## Paso 1. La base
 
-Abre el SQL Editor de Supabase, pega completo `supabase/migrations/20261218000000_bambu_reloj_avisos.sql` y córrelo una vez.
+En el SQL Editor de Supabase corre primero esto. Debe dar `true` y `true`:
+
+```sql
+select to_regclass('public.bambu_widget') is not null as lista,
+       to_regclass('public.bambu_reloj') is null as falta;
+```
+
+Luego pega completo `supabase/migrations/20261218000000_bambu_reloj_avisos.sql` y córrelo una sola vez. Corre solo ese archivo, no uses `supabase db push`.
 
 Agrega dos tablas (`bambu_reloj` y `bambu_avisos`), una columna en `bambu_widget` y sube el tope del widget de 4096 a 8192 bytes. Va dentro de una transacción: si algo falla, no queda nada a medias.
 
@@ -32,7 +97,7 @@ from pg_class where relname in ('bambu_reloj', 'bambu_avisos');
 
 ## Paso 2. Las funciones
 
-Desde la rama `ricardo/reloj-y-avisos`:
+Desde la rama del PR 38:
 
 ```bash
 supabase functions deploy bambu-llave --no-verify-jwt
@@ -56,28 +121,33 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST -d '{}' "https://TU-PROYECTO.su
 
 ## Paso 3. La página
 
-Aprueba y junta los PR en orden: 1, 2 y 3. Vercel publica solo. `pnpm build` ahora construye las dos versiones.
-
-Para comprobarlo, en el teléfono:
-
-1. Abre el link: sale tu versión, igual que siempre.
-2. Ajustes, "¿Qué Bambú quieres usar?", Kiki. Se abre la otra con tu misma cuenta.
-3. Regresa a la tuya desde los Ajustes de Kiki.
-4. Marca un hábito en una, ábrelo en la otra: debe salir marcado.
+Aprueba el PR 38 y júntalo con "Create a merge commit", no con squash. Así el 36 y el 37 se marcan como juntados solos. Vercel publica `main`.
 
 Si publicas la página antes que la base, las dos abren y funcionan, pero no jalan el reloj ni los avisos de Kiki.
+
+## Paso 4. Comprobar
+
+1. Abre el link: sale la versión de Gael, igual que siempre.
+2. Ajustes, "¿Qué Bambú quieres usar?", Kiki. Se abre la otra con tu misma cuenta.
+3. Marca un hábito ahí y regresa a la de Gael: debe salir marcado.
+
+Si en `/kiki/` todavía sale la versión de Gael, la página nueva no se ha publicado.
+
+# Si algo no te gusta
 
 ## Cómo deshacerlo
 
 Al revés de como se instaló:
 
-1. **Página:** en Vercel, regresa al despliegue anterior, o revierte el PR 3.
+1. **Página:** en Vercel, regresa al despliegue anterior, o revierte el PR 38.
 2. **Funciones:** vuelve a desplegar las tres desde `10d6e46`.
 3. **Base:** corre `supabase/deshacer/20261218000000_bambu_reloj_avisos.sql`. Solo se pierde lo que el reloj mandó y nadie recogió, y la hora de los avisos de Kiki.
 
-Puedes parar en cualquiera de los tres: quitar solo la página deja la base y las funciones sin estorbar. La base nunca se quita antes que las funciones. Nadie pierde registros, rachas, retos ni amigos.
+Puedes parar en cualquiera de los tres pasos: quitar solo la página deja la base y las funciones sin estorbar. La base nunca se quita antes que las funciones. Nadie pierde registros, rachas, retos ni amigos.
 
-## Qué cambia en tu versión
+# Los detalles
+
+## Qué cambia en la versión de Gael
 
 - **Ajustes y entrada:** el selector de versión.
 - **Sello de medido:** lo que contó la cámara o el reloj lleva una palomita azul. Lo escrito a mano no lleva nada.
@@ -117,4 +187,14 @@ En una copia limpia, con tu base reconstruida desde tus migraciones, tus permiso
 | Widget: los 3 diseños en 4 tamaños, y el pase de Atajos | Leen bien de la base |
 | Reloj Garmin en el simulador: serie, hábito, gasto, carrera y sesión corta | Llegan los 5, una sola vez, y aguanta que la base falle |
 
-**Falta probar en lo real, porque necesita tu base instalada:** un iPhone de verdad, entrar con Google de verdad y el reloj físico. El reloj de Kiki todavía apunta a su base anterior y se cambia por cable cuando esto quede arriba.
+**Falta probar en lo real, porque necesita la base instalada:** un iPhone, entrar con Google y el reloj físico mandando a esta base.
+
+## Qué sigue cuando quede arriba
+
+1. Kiki crea su cuenta en el link y se lleva su historial con "Descargar respaldo" y "Restaurar respaldo", en Ajustes, Avanzado.
+2. Kiki cambia su widget, su atajo y su reloj a esta base. Hoy apuntan a la suya.
+3. Se prueba en los dos teléfonos: cámara, avisos, widget y reloj.
+4. Gael y Kiki se agregan como amigos y empieza la competencia.
+5. Cada quien prueba la versión del otro y apuntan qué les gusta, para armar la combinada.
+
+La versión de Kiki recibió el 18 de diciembre un cambio chico del reloj que todavía no va en el PR 38. No estorba para instalar y se agrega después.

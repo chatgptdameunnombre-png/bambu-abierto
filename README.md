@@ -1,6 +1,11 @@
 # Bambú con las dos versiones: cómo instalarlo
 
-Las dos versiones en el mismo link, con la misma cuenta y la misma base. La tuya sigue en `/` y la de Kiki vive en `/kiki/`. Se cambia en Ajustes o en la pantalla de entrada, no flota ningún botón.
+Es un solo Bambú donde están la versión de Gael y la de Kiki, completas, y cada quien elige cuál usar. La misma cuenta y la misma base para las dos.
+
+- **Por el momento:** va en el link principal para que compitan Gael y Kiki, cada quien con su estilo.
+- **A largo plazo:** sirve para decidir con cuál se quedan o qué mezclan, y para probar estilos en un solo link.
+
+La de Gael sigue en `/` y es la que sale al entrar. La de Kiki vive en `/kiki/`. Se cambia en Ajustes o en la pantalla de entrada, no flota ningún botón.
 
 Está armado sobre tu `main` en `10d6e46` (PR 35). Son tres PR, en este orden:
 
@@ -105,5 +110,11 @@ En una copia limpia, con tu base reconstruida desde tus migraciones, tus permiso
 | La página nueva sobre la base vieja | Abren las dos |
 | Romper el código a propósito | 28 de 28 detectadas |
 | `core.js` contra `pnpm build:remind` | Idéntico |
+| La de Kiki, sección por sección, contra la que usa hoy | Mismo diseño. Se corrigieron botones que se cortaban en teléfonos angostos |
+| Tocar cada botón de las 12 secciones, en teléfono y compu | 810 toques, sin errores |
+| Cámara contando, con video de una persona real | Cuenta igual que la que usa hoy |
+| Avisos por el servicio de Google, en las dos versiones | Llegan y se muestran |
+| Widget: los 3 diseños en 4 tamaños, y el pase de Atajos | Leen bien de la base |
+| Reloj Garmin en el simulador: serie, hábito, gasto, carrera y sesión corta | Llegan los 5, una sola vez, y aguanta que la base falle |
 
-**Falta probar en lo real:** un iPhone, un aviso push de verdad, entrar con Google de verdad, la cámara contando y el reloj contra tu base.
+**Falta probar en lo real, porque necesita tu base instalada:** un iPhone de verdad, entrar con Google de verdad y el reloj físico. El reloj de Kiki todavía apunta a su base anterior y se cambia por cable cuando esto quede arriba.

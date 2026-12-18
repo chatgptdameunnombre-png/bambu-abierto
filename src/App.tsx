@@ -303,7 +303,7 @@ export default function App() {
   const esKiki = useEsCuenta(userId, CUENTA_KIKI)
   usePublicarPerfil(data, cloudConfigured && cloudReady ? userId : undefined)
   usePublicarEstado(data, cloudConfigured && cloudReady ? userId : undefined)
-  useReloj(data, cloudConfigured && cloudReady ? userId : undefined, commit)
+  useReloj(data, cloudConfigured && cloudReady ? userId : undefined, commit, message)
   useFelicitar(cloudConfigured && cloudReady && data.settings.tablas ? userId : undefined)
   useEffect(() => {
     if (ready && cloudReady && data.profile.onboardingComplete && !data.settings.rutina2611) commit(d => d.settings.rutina2611 ? d : ajustarRutina2611(d))
@@ -606,7 +606,7 @@ export default function App() {
   if (cloudConfigured && !cloudReady) return <LoadingScreen text="Sincronizando tu espacio privado." />
   if (mostrarLegal && cloudConfigured && userId && !legalAceptado(data.settings)) return <Consentimiento onAceptar={salud => aceptar(commit, salud)} onSalir={() => void signOut()} />
   if (!data.profile.onboardingComplete) return <Onboarding initialName={data.profile.name} onComplete={r => commit(d => ({ ...d, profile: { name: r.name || 'Tú', onboardingComplete: true },
-    settings: { ...d.settings, modules: r.modules, habits: r.habits, ...(r.age ? { age: r.age } : {}), sinEdad: undefined, ...(r.wake ? { reminders: { ...d.settings.reminders, wake: r.wake } } : {}), ...(r.deporteFijo ? { deporteFijo: r.deporteFijo } : {}), ...(r.finanzas ? { finanzasAviso: true, ...(r.finanzas.clave ? { finanzasClave: r.finanzas.clave } : {}), ...(r.finanzas.proteger === 'google' ? { finanzasPideGoogle: true } : {}) } : {}), train: r.competir ? { ...(d.settings.train ?? semanaVacia()), lock: false } : d.settings.train ?? semanaVacia(), walkDaily: true, cardioSetup: true, modo: r.competir ? 'competir' : undefined },
+    settings: { ...d.settings, modules: r.modules, habits: r.habits, ...(r.age ? { age: r.age } : {}), sinEdad: undefined, ...(r.wake ? { reminders: { ...d.settings.reminders, wake: r.wake } } : {}), ...(r.deporteFijo ? { deporteFijo: r.deporteFijo } : {}), ...(r.garmin ? { garmin: true } : {}), ...(r.garminModo ? { garminModo: r.garminModo } : {}), ...(r.actividadPrivada ? { actividadPrivada: true } : {}), ...(r.finanzas ? { finanzasAviso: true, ...(r.finanzas.clave ? { finanzasClave: r.finanzas.clave } : {}), ...(r.finanzas.proteger === 'google' ? { finanzasPideGoogle: true } : {}) } : {}), train: r.competir ? { ...(d.settings.train ?? semanaVacia()), lock: false } : d.settings.train ?? semanaVacia(), walkDaily: true, cardioSetup: true, modo: r.competir ? 'competir' : undefined },
     habits: r.firstVotes.length ? { ...d.habits, [dateKey()]: [...new Set([...(d.habits[dateKey()] ?? []), ...r.firstVotes])] } : d.habits }))} />
   if (candado) return <Suspense fallback={<Cargando />}><CandadoPage data={data} commit={commit} app={candado} onSalir={to => { try { sessionStorage.removeItem(CANDADO_KEY) } catch { void 0 } setCandado(null); if (to) go(to) }} /></Suspense>
 

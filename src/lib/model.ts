@@ -40,7 +40,7 @@ export type TrainingSet = {
   reps?: number; seconds?: number; loadKg?: number; rir?: number; note?: string
 }
 export type Sport = 'caminar' | 'correr' | 'bici'
-export type Activity = { id: string; day: string; kind: 'football' | 'rest' | 'walk' | 'other'; minutes?: number; intensity?: number; note?: string; sport?: Sport; km?: number; deporte?: string; sinAjuste?: boolean }
+export type Activity = { id: string; day: string; kind: 'football' | 'rest' | 'walk' | 'other'; minutes?: number; seconds?: number; intensity?: number; note?: string; sport?: Sport; km?: number; deporte?: string; sinAjuste?: boolean; nota?: string; privada?: boolean }
 export type Checkin = {
   id: string; day: string; sleepHours?: number; energy?: number; steps?: number
   soreness?: string[]; pain?: string; painNote?: string; proteinMeals?: number; realFood?: boolean
@@ -134,6 +134,11 @@ export type Settings = {
   hoyNo?: { day: string; names: string[] }
   cortas?: Record<string, Corta>
   deporteFijo?: { id: string; dias: number[] }
+  garmin?: boolean
+  garminModo?: 'solas' | 'no'
+  relojPend?: Activity[]
+  relojNo?: string[]
+  actividadPrivada?: boolean
 }
 export type Corta = { m: 15 | 30; r: number; n: string[] }
 /** `north` es en quién te quieres convertir, con tus palabras. La reflexión de la noche te lo pregunta. */
@@ -323,7 +328,7 @@ export function cleanActivityRow(value: Rec): Activity | null {
   if (!id || !kind || !isDay(value.day)) return null
   const sport = (['caminar', 'correr', 'bici'] as const).find(k => k === value.sport)
   const km = num(value.km, 0, 500)
-  return compact({ id, day: value.day, kind, minutes: int(value.minutes, 1, 1440), intensity: int(value.intensity, 1, 3), note: cleanText(value.note, 300) || undefined, sport, km: km !== undefined ? Math.round(km * 100) / 100 : undefined, deporte: typeof value.deporte === 'string' && /^[a-z]{2,20}$/.test(value.deporte) ? value.deporte : undefined, sinAjuste: value.sinAjuste === true ? true : undefined })
+  return compact({ id, day: value.day, kind, minutes: int(value.minutes, 1, 1440), seconds: int(value.seconds, 1, 86400), intensity: int(value.intensity, 1, 3), note: cleanText(value.note, 300) || undefined, sport, km: km !== undefined ? Math.round(km * 100) / 100 : undefined, deporte: typeof value.deporte === 'string' && /^[a-z]{2,20}$/.test(value.deporte) ? value.deporte : undefined, sinAjuste: value.sinAjuste === true ? true : undefined, nota: cleanText(value.nota, 80) || undefined, privada: value.privada === true ? true : undefined })
 }
 export function cleanCheckinRow(value: Rec): Checkin | null {
   if (!isDay(value.day)) return null
@@ -410,6 +415,11 @@ function cleanDeporteFijo(v: unknown): { id: string; dias: number[] } | undefine
   if (!isRecord(v) || typeof v.id !== 'string' || !/^[a-z]{2,20}$/.test(v.id) || !Array.isArray(v.dias)) return undefined
   const dias = [...new Set(v.dias.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort()
   return dias.length ? { id: v.id, dias } : undefined
+}
+function cleanRelojPend(v: unknown): Activity[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const out = v.filter(isRecord).map(cleanActivityRow).filter((a): a is Activity => !!a && a.id.startsWith('reloj-') && !!a.deporte).slice(-20)
+  return out.length ? out : undefined
 }
 function cleanCortas(v: unknown): Record<string, Corta> | undefined {
   if (!isRecord(v)) return undefined
@@ -609,6 +619,11 @@ export function cleanSettings(value: unknown): Settings {
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     cortas: cleanCortas(v.cortas),
     deporteFijo: cleanDeporteFijo(v.deporteFijo),
+    garmin: v.garmin === true ? true : undefined,
+    garminModo: v.garminModo === 'solas' || v.garminModo === 'no' ? v.garminModo : undefined,
+    relojPend: cleanRelojPend(v.relojPend),
+    relojNo: Array.isArray(v.relojNo) ? [...new Set(v.relojNo.filter((x): x is string => typeof x === 'string' && /^reloj-[0-9]{10,16}$/.test(x)))].slice(-60) : undefined,
+    actividadPrivada: v.actividadPrivada === true ? true : undefined,
     tablas: cleanTablas(v.tablas),
     amigos: cleanAmigos(v.amigos),
     aprobados: cleanAmigos(v.aprobados),

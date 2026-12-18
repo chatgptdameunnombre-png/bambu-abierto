@@ -61,7 +61,7 @@ export function buildPerfil(data: AppData, uid: string, today = dateKey()): Perf
   const best: Record<string, number> = {}
   RECORD_EXERCISES.forEach(e => { const r = recs.get(e.name); if (r && r.kind === e.kind && r.best > 0) best[e.name] = clamp(r.best, e.kind === 'seconds' ? 36000 : 2000) })
   const weekSets = data.sets.filter(s => s.day >= week && s.day <= today && esNotaCamara(s.note) && ((s.reps ?? 0) > 0 || (s.seconds ?? 0) > 0))
-  const km = data.activities.filter(a => a.day >= week && a.day <= today && a.sport === 'caminar').reduce((m, a) => m + (a.km ?? 0), 0)
+  const km = data.settings.actividadPrivada ? 0 : data.activities.filter(a => a.day >= week && a.day <= today && (a.sport === 'caminar' || a.sport === 'correr') && !a.privada).reduce((m, a) => m + (a.km ?? 0), 0)
   return {
     uid, apodo: t.apodo, avatar: t.avatar, nivel: clamp(nivel, 1000), xp: clamp(xp, 10000000), rango: rankOf(nivel).rank.name,
     racha: clamp(g.current, 100000), mejorRacha: clamp(g.best, 100000), jefes: clamp(weeklyBoss(data, today).wins, 10000),

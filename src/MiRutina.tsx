@@ -19,7 +19,9 @@ import { guiaDe } from './lib/guias'
 import { faseDe, intervaloDe, textoIntervalo } from './lib/intervalos'
 import { Sheet } from './Sheet'
 import { DeporteSheet } from './DeporteSheet'
-import { ajusteDe, decision, deportePorId, deportesOn, INTENSIDADES, lista, nombreDeporte } from './lib/deportes'
+import { RelojPendientes } from './RelojPendientes'
+import { EditarDeporte } from './EditarDeporte'
+import { ajusteDe, decision, deportePorId, deportesOn, detalleDeporte, distanciaTexto, lista, nombreDeporte, recomendacion, tituloDeporte } from './lib/deportes'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Msg = (t: string, undo?: () => void) => void
@@ -330,6 +332,8 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const hoyDeportes = isToday ? deportesOn(data, today) : []
   const aj = isToday ? ajusteDe(data, today) : null
   const [deporte, setDeporte] = useState(false)
+  const [editarDep, setEditarDep] = useState<string | null>(null)
+  const depEditar = editarDep ? data.activities.find(a => a.id === editarDep) : undefined
   const fijo = data.settings.deporteFijo
   const fijoHoy = isToday && fijo && fijo.dias.includes(new Date().getDay()) && !hoyDeportes.some(a => a.deporte === fijo.id) ? deportePorId(fijo.id) : null
   const borrarDeporte = (id: string) => { const a = data.activities.find(x => x.id === id); commit(d => ({ ...d, activities: d.activities.filter(x => x.id !== id) })); if (a) onMessage(`${nombreDeporte(a)} borrado.`, () => commit(d => d.activities.some(x => x.id === a.id) ? d : { ...d, activities: [...d.activities, a] })) }
@@ -351,7 +355,8 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const cortaHoy = rt && isToday ? data.settings.cortas?.[today] : undefined
   const cortaLista = !!avance?.hecha && avance.corta > 0
   const [tiempoSel, setTiempo] = useState<Tiempo | null>(null)
-  const tiempo: Tiempo = rt && isToday && recortable(rt) ? tiempoSel ?? (cortaHoy && !avance?.hecha ? cortaHoy.m : 0) : 0
+  const rec = rt && isToday && recortable(rt) ? recomendacion(data, today) : null
+  const tiempo: Tiempo = rt && isToday && recortable(rt) ? tiempoSel ?? (cortaHoy && !avance?.hecha ? cortaHoy.m : rec?.min ?? 0) : 0
   const rtSesion = rt ? (tiempo && cortaHoy?.m === tiempo ? cortaDe(data, today, rt) : null) ?? recortar(rt, tiempo) : null
   const progSesion = rtSesion && tiempo ? routineProgress(data, today, rtSesion) : prog
   const faltan = prog ? prog.total - prog.done : 0
@@ -370,6 +375,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   if (mode === 'duelos') return <div className="d-page">{modeBar}<button type="button" className="d-back-link" onClick={() => setMode('libre')}>‹ Libre</button><DuelosPage data={data} commit={commit} onMessage={onMessage} onAmigos={onIr ? () => onIr('Amigos') : undefined} /></div>
   if (mode === 'redes') return <div className="d-page">{modeBar}<RedesPage data={data} commit={commit} onAjustes={onIr ? () => onIr('Ajustes') : undefined} /></div>
   const sheets = <>
+    {depEditar && <EditarDeporte act={depEditar} commit={commit} onClose={() => setEditarDep(null)} onMessage={onMessage} />}
     {deporte && <DeporteSheet data={data} commit={commit} onClose={() => setDeporte(false)} onMessage={onMessage} inicial={fijoHoy?.id} />}
     {armar && <ArmarSheet data={data} reemplaza={!vacia} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => ({ ...d, settings: { ...d.settings, equipment: r.equipo, train: { ...planOf(d), week } } })); setArmar(false); setElegir(false); onMessage('Tu rutina está lista. Si un ejercicio no te gusta o no puedes, toca Cambiar.') }} />}
     {cambiar && <CambiarSheet data={data} nombre={cambiar.name} kind={cambiar.kind} onClose={() => setCambiar(null)} onCambiar={o => { savePlan(cambiarEnSemana(plan, cambiar.name, o)); onMessage(`${cambiar.name} cambió por ${o.name} en todos tus días.`); setCambiar(null) }} onQuitar={() => { savePlan(quitarDeSemana(plan, cambiar.name)); onMessage(`${cambiar.name} ya no está en tu rutina.`); setCambiar(null) }} />}
@@ -399,10 +405,14 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
     </div>
 
     {isToday && !editing && <div className="d-deporte-hoy">
+      <RelojPendientes data={data} commit={commit} onMessage={onMessage} />
       {hoyDeportes.length > 0 && <div className="d-card">
-        <div className="d-card-head"><h2>Otros deportes hoy</h2><DuoIcon name="trofeo" size={34} /></div>
+        <div className="d-card-head"><h2>Deportes de hoy</h2><DuoIcon name="trofeo" size={34} /></div>
         <ul className="d-deporte-hechos">{hoyDeportes.map(a => <li key={a.id}>
-          <span><b>{nombreDeporte(a)}</b><small>{a.minutes} min · {INTENSIDADES.find(([v]) => v === a.intensity)?.[1] ?? 'Normal'}{a.sinAjuste ? ' · no cambia tu rutina' : ''}</small></span>
+          <button type="button" className="d-dep-info" onClick={() => { haptic(6); setEditarDep(a.id) }} aria-label={`Editar ${tituloDeporte(a)}`}>
+            <span><b>{tituloDeporte(a)}</b><small>{detalleDeporte(a)}{a.id.startsWith('reloj-') ? ' · desde tu reloj' : ''}{a.privada ? ' · solo para ti' : ''}{a.sinAjuste && !a.id.startsWith('reloj-') ? ' · no cambia tu rutina' : ''}</small>{a.nota && <i>{a.nota}</i>}</span>
+            <em>Editar</em>
+          </button>
           <button type="button" className="d-x" aria-label={`Borrar ${nombreDeporte(a)}`} onClick={() => borrarDeporte(a.id)}>×</button>
         </li>)}</ul>
         {aj && aj.nivel !== 'nada' && !!rtBase?.items.length && <p className="d-deporte-dice">{decision(aj, rtBase)}</p>}
@@ -419,7 +429,8 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
         {plan.lock && !prog.done && <p className={`d-hint left ${locked ? 'red' : ''}`}>{locked ? 'Tus redes están bloqueadas hasta que entrenes.' : `Antes de las ${plan.deadline} o se bloquean tus redes.`}</p>}
         {next && !prog.done && recortable(rt) && <div className="d-tiempo">
           <span>¿Cuánto tiempo tienes?</span>
-          <div className="d-tiempo-ops">{([[15, '15 min'], [30, '30 min'], [0, 'Completa']] as const).map(([t, l]) => <button key={t} type="button" className={tiempo === t ? 'on' : ''} aria-pressed={tiempo === t} onClick={() => setTiempo(t)}>{l}</button>)}</div>
+          {rec && <p className="d-tiempo-rec">{tituloDeporte(rec.por)}{rec.por.km ? ` ${distanciaTexto(rec.por.km)}` : ''} hoy: te recomiendo {rec.min ? `la de ${rec.min} min` : 'la completa'}.</p>}
+          <div className="d-tiempo-ops">{([[15, '15 min'], [30, '30 min'], [0, 'Completa']] as const).map(([t, l]) => <button key={t} type="button" className={`${tiempo === t ? 'on' : ''} ${rec?.min === t ? 'rec' : ''}`} aria-pressed={tiempo === t} onClick={() => setTiempo(t)}>{l}{rec?.min === t && <small>Recomendada</small>}</button>)}</div>
           <small>{rtSesion ? tiempo ? `Unos ${minutosDe(rtSesion, plan.restSeconds)} min · ${rtSesion.rounds} rondas de ${lista(rtSesion.items.map(i => i.name))}. Cuenta como tu rutina de hoy.` : `Unos ${minutosDe(rtSesion, plan.restSeconds)} min · ${rtSesion.items.length} ejercicios, ${rtSesion.rounds} rondas.` : ''}</small>
         </div>}
         {!next ? <p className="d-done-line"><DuoIcon name="check" size={26} />¡Rutina completa! Toca el piso para cerrarla.</p>

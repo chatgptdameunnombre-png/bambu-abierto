@@ -1,5 +1,8 @@
-import type { AppData, Movimiento, TrainingSet } from './model'
+import type { Activity, AppData, Movimiento, TrainingSet } from './model'
 import type { RegReloj } from './firebase'
+import { DEPORTE_PREFIX, deportePorId } from './deportes'
+import { conCorta, routineFor } from './rutina'
+import { recortable, recortar } from './armar'
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/
 function momento(r: RegReloj): number {
@@ -9,9 +12,39 @@ function momento(r: RegReloj): number {
   return Number.isFinite(t) ? t : Date.now()
 }
 
+export function actividadReloj(r: RegReloj): Activity | null {
+  const dep = r.tipo === 'deporte' && DIA.test(r.dia) && r.id ? deportePorId(r.nota) : null
+  if (!dep) return null
+  const seconds = Math.max(60, Math.min(86400, Math.round(r.cantidad)))
+  const metros = Number(r.extra)
+  const km = Number.isFinite(metros) && metros >= 10 ? Math.min(500, Math.round(metros / 10) / 100) : 0
+  const sport = (['caminar', 'correr', 'bici'] as const).find(x => x === dep.id)
+  return { id: `reloj-${r.id}`, day: r.dia, kind: sport === 'caminar' ? 'walk' : 'other', minutes: Math.max(1, Math.round(seconds / 60)), seconds, deporte: dep.id, note: `${DEPORTE_PREFIX} ${dep.name}`, ...(km ? { km } : {}), ...(sport ? { sport } : {}), sinAjuste: true }
+}
+
+export type ModoGarmin = 'preguntar' | 'solas' | 'no'
+export function modoGarmin(data: AppData): ModoGarmin {
+  return data.settings.garminModo ?? 'preguntar'
+}
+export function pendientesReloj(data: AppData): Activity[] {
+  return data.settings.relojPend ?? []
+}
+export type Respuesta = 'si' | 'personal' | 'no'
+export function confirmarReloj(data: AppData, id: string, r: Respuesta): AppData {
+  const pend = pendientesReloj(data), a = pend.find(x => x.id === id)
+  if (!a) return data
+  const resto = pend.filter(x => x.id !== id)
+  const settings = { ...data.settings, relojPend: resto.length ? resto : undefined, ...(r === 'no' ? { relojNo: [...(data.settings.relojNo ?? []).filter(x => x !== id), id].slice(-60) } : {}) }
+  const activities = r !== 'no' && !data.activities.some(x => x.id === id) ? [...data.activities, r === 'personal' ? { ...a, privada: true } : a] : data.activities
+  return { ...data, settings, activities }
+}
+
 export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
-  const sets = [...data.sets], movimientos = [...data.movimientos], habits = { ...data.habits }
-  const idsSets = new Set(sets.map(s => s.id)), idsMov = new Set(movimientos.map(m => m.id))
+  const sets = [...data.sets], movimientos = [...data.movimientos], habits = { ...data.habits }, activities = [...data.activities]
+  const idsSets = new Set(sets.map(s => s.id)), idsMov = new Set(movimientos.map(m => m.id)), idsAct = new Set(activities.map(a => a.id))
+  const modo = modoGarmin(data), pend = [...pendientesReloj(data)]
+  const vistos = new Set([...pend.map(a => a.id), ...(data.settings.relojNo ?? [])])
+  let nuevasPend = false
   const habitos = new Set(data.settings.habits.map(h => h.id))
   const cuentas = data.cuentas.filter(c => !c.archivada)
   let cambio = false
@@ -27,11 +60,25 @@ export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
       const dia = habits[r.dia] ?? []
       if (r.cantidad > 0 && !dia.includes(r.nota)) { habits[r.dia] = [...dia, r.nota]; cambio = true }
       if (r.cantidad === 0 && dia.includes(r.nota)) { habits[r.dia] = dia.filter(x => x !== r.nota); cambio = true }
+    } else if (r.tipo === 'deporte' && modo !== 'no' && !idsAct.has(id) && !vistos.has(id)) {
+      const a = actividadReloj(r)
+      if (a && modo === 'solas') { activities.push(a); idsAct.add(id); cambio = true }
+      else if (a) { pend.push(a); vistos.add(id); nuevasPend = true }
     } else if (r.tipo === 'gasto' && r.cantidad > 0 && !idsMov.has(id) && cuentas.length) {
       const cuenta = cuentas.find(c => c.id === r.extra)?.id ?? cuentas.sort((a, b) => a.orden - b.orden)[0].id
       const m: Movimiento = { id, tipo: 'gasto', monto: Math.round(r.cantidad), cuenta, categoria: r.nota || 'Otros', day: r.dia, at, nota: 'Desde el reloj' }
       movimientos.push(m); idsMov.add(id); cambio = true
     }
   }
-  return cambio ? { ...data, sets, movimientos, habits } : data
+  let out = cambio ? { ...data, sets, movimientos, habits, activities } : data
+  if (nuevasPend) out = { ...out, settings: { ...out.settings, relojPend: pend.slice(-20) } }
+  for (const r of regs) {
+    if (r.tipo !== 'corta' || !DIA.test(r.dia) || ![0, 15, 30].includes(r.cantidad)) continue
+    const m = r.cantidad as 0 | 15 | 30, ya = out.settings.cortas?.[r.dia]
+    if (m ? ya?.m === m : !ya) continue
+    const rt = routineFor(out, r.dia)
+    if (m && (!rt || !recortable(rt))) continue
+    out = conCorta(out, r.dia, m, m && rt ? recortar(rt, m) : null)
+  }
+  return out
 }

@@ -1321,6 +1321,9 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-tiempo-ops button { flex: 1; min-height: 44px; border: 2px solid var(--d-line); border-radius: 14px; background: var(--d-bg); color: var(--d-ink); font-size: 15px; font-weight: 800; box-shadow: 0 3px 0 var(--d-line); cursor: pointer; }
 .d-tiempo-ops button.on { border-color: var(--d-green-lip); background: var(--d-green-light); color: var(--d-green-ink); box-shadow: 0 3px 0 var(--d-green-lip); }
 .d-tiempo small { color: var(--d-faint); font-size: 13px; font-weight: 700; }
+.d-tiempo-rec { margin: 0; color: var(--d-ink); font-size: 14px; font-weight: 700; }
+.d-tiempo-ops button.rec { display: grid; place-content: center; gap: 1px; line-height: 1.1; }
+.d-tiempo-ops button.rec small { color: var(--d-green-ink); font-size: 11px; font-weight: 800; }
 .d-coach { display: grid; gap: 14px; margin-top: 10px; }
 .d-bible-caps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .d-bible-caps button { position: relative; min-height: 70px; padding: 8px; border: 2px solid var(--d-line); border-radius: 16px; background: var(--d-bg); color: var(--d-ink); display: grid; place-content: center; gap: 0; box-shadow: 0 3px 0 var(--d-line); cursor: pointer; }
@@ -1885,3 +1888,22 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .ob-firma.listo { color: var(--d-white); }
 @media (max-height: 700px) { .ob.ob-fondo .ob-mini { display: none; } .ob.ob-fondo .ob-switch { margin-top: 2px; padding: 10px 14px; } .ob.ob-fondo .ob-copy { margin: 2px 0 8px; } }
 .ob .ob-hora[type='time'] { max-width: 270px; font-size: 28px; }
+.d-reloj-pend { border-color: var(--d-blue); scroll-margin-top: 84px; }
+.d-reloj-pend ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.d-reloj-pend li { display: grid; gap: 10px; padding: 12px; border: 2px solid var(--d-line); border-radius: 14px; background: var(--d-bg); }
+.d-reloj-pend li span { display: grid; gap: 2px; }
+.d-reloj-pend li b { font-size: 18px; font-weight: 900; }
+.d-reloj-pend li small { color: var(--d-dim); font-weight: 700; }
+.d-reloj-pend-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.d-reloj-pend-btns > :first-child { grid-column: 1 / -1; }
+.d-reloj-pend-btns.dos { grid-template-columns: 2fr 1fr; }
+.d-reloj-pend-btns.dos > :first-child { grid-column: auto; }
+.d-reloj-pend-btns .d-btn { letter-spacing: .03em; }
+.d-reloj-pend-info, .d-deporte-hechos .d-dep-info { display: grid; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.d-reloj-pend-info em, .d-deporte-hechos .d-dep-info em { color: var(--d-blue); font-style: normal; font-size: 13px; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; }
+.d-reloj-pend li i, .d-deporte-hechos i { color: var(--d-ink); font-style: normal; font-weight: 700; font-size: 15px; opacity: .85; }
+.d-reloj-pend li i::before, .d-deporte-hechos i::before { content: '“'; }
+.d-reloj-pend li i::after, .d-deporte-hechos i::after { content: '”'; }
+.d-editar-dep { display: grid; gap: 14px; padding-bottom: 6px; }
+.d-editar-dep-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.d-deporte-hechos li > .d-dep-info { flex: 1; min-width: 0; }

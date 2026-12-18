@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { modoGarmin } from './lib/reloj'
 import { DEPORTES } from './lib/deportes'
 import { DIAS } from './lib/bienvenida'
 import { supabase } from './lib/supabase'
@@ -144,6 +145,13 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
         <div className="d-chips">{DIAS.map(([d, l]) => <button key={d} type="button" className={fijo.dias.includes(d) ? 'on' : ''} aria-pressed={fijo.dias.includes(d)} onClick={() => set({ deporteFijo: { id: fijo.id, dias: fijo.dias.includes(d) ? fijo.dias.filter(x => x !== d) : [...fijo.dias, d].sort() } })}>{l}</button>)}</div>
         <p className="d-hint left">{fijo.dias.length ? 'Esos días tu rutina te pregunta si jugaste y se ajusta.' : 'Marca qué días lo practicas.'}</p>
       </>}
+      <Toggle on={!!data.settings.garmin} onClick={() => set({ garmin: data.settings.garmin ? undefined : true })} title="Reloj Garmin" text={data.settings.garmin ? (data.settings.widget?.llave ? 'Al terminar de correr, caminar o andar en bici, llega a Bambú.' : 'Para conectarlo, activa el widget abajo y pon su código en Bambú del reloj.') : 'Conecta tu reloj y lo que hagas con él llega a Bambú.'} />
+      <label className="d-field">Tus actividades del reloj</label>
+      <div className="d-seg">{([['preguntar', 'Preguntarme'], ['solas', 'Solas'], ['no', 'No']] as const).map(([v, l]) => <button key={v} type="button" className={modoGarmin(data) === v ? 'on' : ''} aria-pressed={modoGarmin(data) === v} onClick={() => set({ garminModo: v === 'preguntar' ? undefined : v })}>{l}</button>)}</div>
+      <p className="d-hint left">{modoGarmin(data) === 'preguntar' ? 'Te pregunto si es tuya antes de contarla.' : modoGarmin(data) === 'solas' ? 'Se registran solas al terminar.' : 'No registro tus actividades. Series, hábitos y gastos del reloj sí pasan.'}</p>
+      <label className="d-field">¿Quién ve tus actividades?</label>
+      <div className="d-seg">{([[true, 'Solo yo'], [false, 'Mis amigos']] as [boolean, string][]).map(([v, l]) => <button key={l} type="button" className={!!data.settings.actividadPrivada === v ? 'on' : ''} aria-pressed={!!data.settings.actividadPrivada === v} onClick={() => set({ actividadPrivada: v ? true : undefined })}>{l}</button>)}</div>
+      <p className="d-hint left">{data.settings.actividadPrivada ? 'Tus km no salen en la liga.' : 'Tus km de la semana cuentan en la liga con tus amigos.'}</p>
     </div>}
 
     <div className="d-card">

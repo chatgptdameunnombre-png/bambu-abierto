@@ -54,7 +54,7 @@ export function cardioStats(data: AppData, from: string, to: string): Record<Spo
 
 export function cardioXpOn(data: AppData, day: string): number {
   const list = cardioOn(data, day)
-  return (walkDone(data, day) ? 10 : 0) + (list.some(a => a.sport === 'correr') ? 10 : 0) + (list.some(a => a.sport === 'bici') ? 10 : 0)
+  return (walkDone(data, day) ? 10 : 0) + (list.some(a => a.sport === 'correr' && !a.deporte) ? 10 : 0) + (list.some(a => a.sport === 'bici' && !a.deporte) ? 10 : 0)
 }
 
 export function cardioGhost(data: AppData, sport: Sport, by: 'minutes' | 'km', today: string): { value: number; day: string } | null {

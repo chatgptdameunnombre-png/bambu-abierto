@@ -17,6 +17,7 @@ import { MorningSheet, morningAnswered, morningDone } from './Manana'
 import { setupMorning } from './lib/manana'
 import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK_MIN } from './lib/cardio'
 import { CardioSheet } from './Cardio'
+import { RelojPendientes } from './RelojPendientes'
 import type { Section } from './TodayPage'
 
 type Commit = (update: (d: AppData) => AppData) => void
@@ -146,7 +147,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   useEffect(() => {
     if (scrolled.current) return
     scrolled.current = true
-    window.setTimeout(() => document.querySelector('.d-unit2.today')?.scrollIntoView({ block: 'start', behavior: 'auto' }), 60)
+    window.setTimeout(() => (document.querySelector('.d-road > .d-reloj-pend') ?? document.querySelector('.d-unit2.today'))?.scrollIntoView({ block: 'start', behavior: 'auto' }), 60)
   }, [])
 
   function tap(n: PathNode, day: string) {
@@ -207,6 +208,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   let offset = 0
   const blocks: ReactNode[] = []
   for (const d of past) { const nodes = dayNodes(data, d, today); blocks.push(unit(d, 'past', nodes, offset)); offset += nodes.length }
+  blocks.push(<RelojPendientes key="reloj-pend" data={data} commit={commit} onMessage={onMessage} />)
   blocks.push(unit(today, 'today', todayNodes, offset)); offset += todayNodes.length + 1
   for (const d of future) { const nodes = dayNodes(data, d, today); blocks.push(unit(d, 'future', nodes, offset)); offset += nodes.length }
   const doneItems = items.filter(i => i.done).length

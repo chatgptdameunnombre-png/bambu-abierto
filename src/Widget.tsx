@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { dateKey, modulesOf, type AppData } from './lib/model'
 import { borrarReloj, borrarWidget, cuenta, deudasAvisos, estadoAvisos, fijosAvisos, guardarWidget, leerReloj, misRetos, urlWidget, type EstadoWidget } from './lib/firebase'
-import { aplicarReloj } from './lib/reloj'
+import { actividadReloj, aplicarReloj, modoGarmin } from './lib/reloj'
+import { textoDeporte } from './lib/deportes'
 import { fechasCobros, fechasFijos, fechasPagos } from './lib/finanzas'
 import { estadoReto } from './lib/retos'
 import { ESTILOS_WIDGET, estadoParaAvisos, estadoWidget, relojWidget, scriptWidget, type EstiloWidget } from './lib/widget'
@@ -16,6 +17,7 @@ const olvidar = (...ks: string[]) => { try { for (const k of ks) localStorage.re
 
 let conRetos = true
 let conReloj = true
+let conSesiones = true
 let retosCache: { uid: string; at: number; n: number } | null = null
 async function retosPendientes(uid: string): Promise<number> {
   if (retosCache?.uid === uid && Date.now() - retosCache.at < 5 * 60000) return retosCache.n
@@ -38,9 +40,11 @@ export function usePublicarEstado(data: AppData, uid: string | undefined) {
           const base = estadoWidget(data, hoy, n), e: EstadoWidget = conReloj ? { ...base, ...relojWidget(data, hoy) } : base, k = `${llave}|${JSON.stringify(e)}`
           if (leer('bambu.widget.ultimo') === k) return
           const sinRetos = (x: EstadoWidget) => { const { retos: _r, ...resto } = x; return resto }
-          const sinReloj = (x: EstadoWidget) => { const { rt: _a, hab: _b, cu: _c, ...resto } = x; return resto }
+          const sinSesiones = (x: EstadoWidget) => { const { r15: _d, r30: _e, ...resto } = x; return resto }
+          const sinReloj = (x: EstadoWidget) => { const { rt: _a, hab: _b, cu: _c, ...resto } = sinSesiones(x); return resto }
           const pasos: [EstadoWidget, () => void][] = []
-          if (conReloj) pasos.push([conRetos ? e : sinRetos(e), () => { conReloj = false }])
+          if (conReloj && conSesiones) pasos.push([conRetos ? e : sinRetos(e), () => { conSesiones = false }])
+          if (conReloj) pasos.push([conRetos ? sinSesiones(e) : sinRetos(sinSesiones(e)), () => { conReloj = false }])
           if (conRetos) pasos.push([sinReloj(e), () => { conRetos = false }])
           pasos.push([sinRetos(sinReloj(e)), () => undefined])
           for (const [cuerpo, fallo] of pasos) {
@@ -61,8 +65,11 @@ export function usePublicarEstado(data: AppData, uid: string | undefined) {
   }, [data, uid])
 }
 
-export function useReloj(data: AppData, uid: string | undefined, commit: Commit) {
+export function useReloj(data: AppData, uid: string | undefined, commit: Commit, onMessage?: (t: string) => void) {
   const llave = data.settings.widget?.llave
+  const aviso = useRef(onMessage)
+  const modo = useRef(modoGarmin(data))
+  useEffect(() => { aviso.current = onMessage; modo.current = modoGarmin(data) })
   useEffect(() => {
     if (!uid || !llave) return
     let vivo = true, ocupado = false
@@ -73,6 +80,8 @@ export function useReloj(data: AppData, uid: string | undefined, commit: Commit)
         const regs = await leerReloj(uid)
         if (!vivo || !regs.length) return
         commit(d => aplicarReloj(d, regs))
+        const corrida = regs.map(actividadReloj).filter(a => !!a).sort((a, b) => b.id.localeCompare(a.id))[0]
+        if (corrida && aviso.current && modo.current !== 'no') aviso.current(modo.current === 'solas' ? `${textoDeporte(corrida)} Desde tu reloj.` : `Llegó de tu Garmin: ${textoDeporte(corrida)} ¿Es tuya? Confírmala en Hoy.`)
         await borrarReloj(regs.map(r => r.name))
       } catch { return } finally { ocupado = false }
     }

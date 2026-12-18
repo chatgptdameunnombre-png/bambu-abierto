@@ -62,6 +62,41 @@ export function nivelDe(c: number): Nivel {
 export function nombreDeporte(a: Activity): string {
   return deportePorId(a.deporte)?.name ?? ((a.note ?? '').replace(DEPORTE_PREFIX, '').trim() || 'Otro deporte')
 }
+const VERBO: Record<string, string> = { correr: 'Corriste', caminar: 'Caminaste', bici: 'Pedaleaste', nadar: 'Nadaste', senderismo: 'Hiciste senderismo', remo: 'Remaste', patinar: 'Patinaste', escalar: 'Escalaste' }
+export function tituloDeporte(a: Activity): string {
+  return VERBO[a.deporte ?? ''] ?? nombreDeporte(a)
+}
+export function tiempoTexto(seg: number): string {
+  const s = Math.max(0, Math.round(seg)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`
+}
+export function distanciaTexto(km: number): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${(Math.round(km * 100) / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 })} km`
+}
+export function ritmoTexto(a: Activity): string {
+  const seg = a.seconds ?? (a.minutes ? a.minutes * 60 : 0), km = a.km ?? 0
+  if (!seg || km < 0.05) return ''
+  if (a.deporte === 'bici' || a.sport === 'bici') return `${(Math.round(km / (seg / 3600) * 10) / 10).toLocaleString('es-MX')} km/h`
+  if (a.deporte === 'nadar') return `${tiempoTexto(seg / (km * 10))} /100 m`
+  return `${tiempoTexto(seg / km)} /km`
+}
+export function detalleDeporte(a: Activity): string {
+  const tiempo = a.seconds ? tiempoTexto(a.seconds) : a.minutes ? `${a.minutes} min` : ''
+  if (a.km) return [distanciaTexto(a.km), tiempo, ritmoTexto(a)].filter(Boolean).join(' · ')
+  return [tiempo, a.intensity ? INTENSIDADES.find(([v]) => v === a.intensity)?.[1] ?? '' : ''].filter(Boolean).join(' · ')
+}
+export function textoDeporte(a: Activity): string {
+  const tiempo = a.seconds ? tiempoTexto(a.seconds) : `${a.minutes ?? 0} min`
+  const ritmo = ritmoTexto(a)
+  return a.km ? `${tituloDeporte(a)} ${distanciaTexto(a.km)} en ${tiempo}${ritmo ? ` · ${a.deporte === 'bici' ? 'a' : 'ritmo'} ${ritmo}` : ''}.` : `${tituloDeporte(a)} ${tiempo}.`
+}
+export function recomendacion(data: AppData, day: string): { min: 0 | 15 | 30; por: Activity } | null {
+  const list = deportesOn(data, day).filter(a => a.id.startsWith('reloj-'))
+  if (!list.length) return null
+  const min = list.reduce((m, a) => m + (a.minutes ?? 0), 0)
+  const por = [...list].sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0))[0]
+  return { min: min < 30 ? 0 : min < 60 ? 30 : 15, por }
+}
 export function deportesOn(data: AppData, day: string): Activity[] {
   return data.activities.filter(a => a.day === day && !!a.deporte)
 }
@@ -103,4 +138,32 @@ export function deporteActivity(day: string, dep: Deporte | null, nombre: string
 export function deporteXpOn(data: AppData, day: string): number {
   const aj = resumen(deportesOn(data, day))
   return !aj ? 0 : aj.nivel === 'descanso' ? 30 : aj.nivel === 'rebaja' ? 15 : 10
+}
+
+export type CambioDeporte = { deporte: string; minutos: number; km: number; nota: string }
+export function cambiarDeporte(a: Activity, c: CambioDeporte): Activity {
+  const dep = deportePorId(c.deporte)
+  const min = Math.max(1, Math.min(1440, Math.round(c.minutos) || 1))
+  const km = Math.max(0, Math.min(500, Math.round((c.km || 0) * 100) / 100))
+  const nota = c.nota.trim().slice(0, 80)
+  const out: Activity = { ...a, minutes: min }
+  if (dep) {
+    out.deporte = dep.id
+    out.note = `${DEPORTE_PREFIX} ${dep.name}`
+    const sport = (['caminar', 'correr', 'bici'] as const).find(x => x === dep.id)
+    out.kind = sport === 'caminar' ? 'walk' : 'other'
+    if (sport) out.sport = sport
+    else delete out.sport
+  }
+  if (!a.seconds || Math.round(a.seconds / 60) !== min) delete out.seconds
+  if (km) out.km = km
+  else delete out.km
+  if (nota) out.nota = nota
+  else delete out.nota
+  return out
+}
+export function editarDeporte(data: AppData, id: string, c: CambioDeporte): AppData {
+  const f = (a: Activity) => a.id === id ? cambiarDeporte(a, c) : a
+  const pend = data.settings.relojPend
+  return { ...data, activities: data.activities.map(f), settings: pend?.some(a => a.id === id) ? { ...data.settings, relojPend: pend.map(f) } : data.settings }
 }

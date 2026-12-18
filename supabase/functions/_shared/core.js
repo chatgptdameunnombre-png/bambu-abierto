@@ -411,12 +411,15 @@ function cleanActivityRow(value) {
 		day: value.day,
 		kind,
 		minutes: int(value.minutes, 1, 1440),
+		seconds: int(value.seconds, 1, 86400),
 		intensity: int(value.intensity, 1, 3),
 		note: cleanText(value.note, 300) || void 0,
 		sport,
 		km: km !== void 0 ? Math.round(km * 100) / 100 : void 0,
 		deporte: typeof value.deporte === "string" && /^[a-z]{2,20}$/.test(value.deporte) ? value.deporte : void 0,
-		sinAjuste: value.sinAjuste === true ? true : void 0
+		sinAjuste: value.sinAjuste === true ? true : void 0,
+		nota: cleanText(value.nota, 80) || void 0,
+		privada: value.privada === true ? true : void 0
 	});
 }
 function cleanCheckinRow(value) {
@@ -622,6 +625,11 @@ function cleanDeporteFijo(v) {
 		id: v.id,
 		dias
 	} : void 0;
+}
+function cleanRelojPend(v) {
+	if (!Array.isArray(v)) return void 0;
+	const out = v.filter(isRecord).map(cleanActivityRow).filter((a) => !!a && a.id.startsWith("reloj-") && !!a.deporte).slice(-20);
+	return out.length ? out : void 0;
 }
 function cleanCortas(v) {
 	if (!isRecord(v)) return void 0;
@@ -942,6 +950,11 @@ function cleanSettings(value) {
 		} : void 0,
 		cortas: cleanCortas(v.cortas),
 		deporteFijo: cleanDeporteFijo(v.deporteFijo),
+		garmin: v.garmin === true ? true : void 0,
+		garminModo: v.garminModo === "solas" || v.garminModo === "no" ? v.garminModo : void 0,
+		relojPend: cleanRelojPend(v.relojPend),
+		relojNo: Array.isArray(v.relojNo) ? [...new Set(v.relojNo.filter((x) => typeof x === "string" && /^reloj-[0-9]{10,16}$/.test(x)))].slice(-60) : void 0,
+		actividadPrivada: v.actividadPrivada === true ? true : void 0,
 		tablas: cleanTablas(v.tablas),
 		amigos: cleanAmigos(v.amigos),
 		aprobados: cleanAmigos(v.aprobados),

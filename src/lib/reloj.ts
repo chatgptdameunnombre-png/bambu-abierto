@@ -16,10 +16,20 @@ export function actividadReloj(r: RegReloj): Activity | null {
   const dep = r.tipo === 'deporte' && DIA.test(r.dia) && r.id ? deportePorId(r.nota) : null
   if (!dep) return null
   const seconds = Math.max(60, Math.min(86400, Math.round(r.cantidad)))
-  const metros = Number(r.extra)
+  const corte = r.extra.indexOf('~'), metros = Number(corte < 0 ? r.extra : r.extra.slice(0, corte))
+  const nota = corte < 0 ? '' : r.extra.slice(corte + 1).replace(/\s+/g, ' ').trim().slice(0, 80)
   const km = Number.isFinite(metros) && metros >= 10 ? Math.min(500, Math.round(metros / 10) / 100) : 0
   const sport = (['caminar', 'correr', 'bici'] as const).find(x => x === dep.id)
-  return { id: `reloj-${r.id}`, day: r.dia, kind: sport === 'caminar' ? 'walk' : 'other', minutes: Math.max(1, Math.round(seconds / 60)), seconds, deporte: dep.id, note: `${DEPORTE_PREFIX} ${dep.name}`, ...(km ? { km } : {}), ...(sport ? { sport } : {}), sinAjuste: true }
+  return { id: `reloj-${r.id}`, day: r.dia, kind: sport === 'caminar' ? 'walk' : 'other', minutes: Math.max(1, Math.round(seconds / 60)), seconds, deporte: dep.id, note: `${DEPORTE_PREFIX} ${dep.name}`, ...(km ? { km } : {}), ...(sport ? { sport } : {}), sinAjuste: true, ...(nota ? { nota } : {}) }
+}
+
+function inicioReloj(id: string): number {
+  const m = /^reloj-(\d{10})\d{3}$/.exec(id)
+  return m ? Number(m[1]) : 0
+}
+function mismaSalida(id: string, otra: string): boolean {
+  const a = inicioReloj(id), b = inicioReloj(otra)
+  return a > 0 && b > 0 && Math.abs(a - b) <= 10
 }
 
 export type ModoGarmin = 'preguntar' | 'solas' | 'no'
@@ -62,6 +72,19 @@ export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
       if (r.cantidad === 0 && dia.includes(r.nota)) { habits[r.dia] = dia.filter(x => x !== r.nota); cambio = true }
     } else if (r.tipo === 'deporte' && modo !== 'no' && !idsAct.has(id) && !vistos.has(id)) {
       const a = actividadReloj(r)
+      if (a) {
+        const igual = (x: Activity) => x.deporte === a.deporte && mismaSalida(x.id, a.id)
+        const enLista = activities.findIndex(igual), enPend = pend.findIndex(igual)
+        if (enLista >= 0) {
+          if (a.nota && !activities[enLista].nota) { activities[enLista] = { ...activities[enLista], nota: a.nota }; cambio = true }
+          continue
+        }
+        if (enPend >= 0) {
+          if (a.nota && !pend[enPend].nota) { pend[enPend] = { ...pend[enPend], nota: a.nota }; nuevasPend = true }
+          continue
+        }
+        if ((data.settings.relojNo ?? []).some(x => mismaSalida(x, a.id))) continue
+      }
       if (a && modo === 'solas') { activities.push(a); idsAct.add(id); cambio = true }
       else if (a) { pend.push(a); vistos.add(id); nuevasPend = true }
     } else if (r.tipo === 'gasto' && r.cantidad > 0 && !idsMov.has(id) && cuentas.length) {

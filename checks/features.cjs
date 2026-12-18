@@ -2429,6 +2429,33 @@ async function nubeChecks() {
   ok('Garmin a Bambú (solas): la carrera llega una vez, dice Corriste con distancia, tiempo y ritmo, recomienda corta, media o normal, el reloj recibe y elige la duración, suma km a la liga si eliges amigos y la bienvenida lo pregunta')
 }
 {
+  const Rl = moduleOf('reloj')
+  const dia = '2026-12-18', at = 1797600000
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, garminModo: 'solas' } })
+  const carril = { name: 'c1', id: `${at}001`, tipo: 'deporte', cantidad: 612, nota: 'correr', extra: '1240~3 x 100 m, mejor 14.2 s, récord', dia, hora: '07:00' }
+  const garmin = { name: 'c2', id: `${at + 1}000`, tipo: 'deporte', cantidad: 612, nota: 'correr', extra: '1238', dia, hora: '07:00' }
+  const cindy = { name: 'c3', id: `${at + 3600}001`, tipo: 'deporte', cantidad: 1200, nota: 'crossfit', extra: '3640~cindy + 1 km: 3 rondas + 640 m', dia, hora: '08:00' }
+  const d = Rl.aplicarReloj(base, [carril, cindy])
+  assert.equal(d.activities[0].nota, '3 x 100 m, mejor 14.2 s, récord')
+  assert.equal(d.activities[0].km, 1.24)
+  assert.equal(d.activities[1].deporte, 'crossfit')
+  assert.equal(d.activities[1].nota, 'cindy + 1 km: 3 rondas + 640 m')
+  assert.deepEqual(normalizeData(d).activities, d.activities, 'la nota del reloj se guarda en la nube')
+  assert.equal(Rl.aplicarReloj(d, [garmin, carril, cindy]), d, 'la misma salida contada por Garmin no se duplica')
+  const alReves = Rl.aplicarReloj(Rl.aplicarReloj(base, [garmin]), [carril])
+  assert.equal(alReves.activities.length, 1, 'primero Garmin y luego Carril: una sola')
+  assert.equal(alReves.activities[0].nota, carril.extra.split('~')[1], 'y se queda con el resultado')
+  const preg = { ...base, settings: { ...base.settings, garminModo: 'preguntar' } }
+  const p = Rl.aplicarReloj(Rl.aplicarReloj(preg, [garmin]), [carril])
+  assert.equal(Rl.pendientesReloj(p).length, 1)
+  assert.equal(Rl.pendientesReloj(p)[0].nota, carril.extra.split('~')[1])
+  const no = Rl.confirmarReloj(p, `reloj-${at + 1}000`, 'no')
+  assert.equal(Rl.pendientesReloj(Rl.aplicarReloj(no, [carril])).length, 0, 'lo que dijiste que no, no vuelve')
+  const otra = { ...carril, id: `${at + 900}001` }
+  assert.equal(Rl.aplicarReloj(d, [otra]).activities.length, 3, 'otra salida el mismo día sí cuenta')
+  ok('Carril a Bambú: carreras y desafíos llegan con su resultado y no se duplican con lo de Garmin')
+}
+{
   const Rl = moduleOf('reloj'), Dp = moduleOf('deportes'), Pf = moduleOf('perfil')
   const dia = '2026-12-16', at = 1797400000
   const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, tablas: { apodo: 'Kiki', avatar: 3 } } })

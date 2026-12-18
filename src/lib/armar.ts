@@ -87,12 +87,12 @@ export function planArmado(base: TrainPlan, r: Respuestas): TrainPlan {
 }
 
 export type Tiempo = 0 | 15 | 30
-type Familia = 'jalonV' | 'jalonH' | 'empujeH' | 'empujeV' | 'fondo' | 'rodilla' | 'cadera' | 'core' | 'planche' | 'lever' | 'biceps' | 'otro'
+type Familia = 'jalonV' | 'jalonH' | 'empujeH' | 'empujeV' | 'fondo' | 'rodilla' | 'cadera' | 'core' | 'planche' | 'lever' | 'muscleup' | 'biceps' | 'otro'
 const VALOR: [RegExp, number, Familia][] = [
   [/estiramiento|practica de|correr|caminar|bici|movilidad|calentamiento/, 0, 'otro'],
   [/colgarse|superman|compresion|talon|pantorrilla|antebrazo|muneca|cuello|negativas de handstand|despegar pies|toque de hombros|agarre/, 1, 'otro'],
   [/curl|bicep/, 5, 'biceps'],
-  [/muscle up/, 8, 'jalonV'],
+  [/muscle up/, 7, 'muscleup'],
   [/australiana|remo/, 9, 'jalonH'],
   [/dominada|chin up|pull up/, 10, 'jalonV'],
   [/handstand push|pike push/, 10, 'empujeV'],
@@ -100,19 +100,24 @@ const VALOR: [RegExp, number, Familia][] = [
   [/fondos? en banco/, 8, 'fondo'],
   [/fondo/, 10, 'fondo'],
   [/planche lean/, 4, 'planche'],
-  [/planche|ranita|cuervo/, 7, 'planche'],
+  [/ranita|cuervo/, 6, 'planche'],
+  [/planche/, 8, 'planche'],
   [/lever/, 7, 'lever'],
   [/lagartijas? (inclinada|en rodillas|con toque)/, 6, 'empujeH'],
-  [/lagartija|push up|flexion/, 9, 'empujeH'],
+  [/declinada|arquero|archer|una mano|one arm/, 10, 'empujeH'],
+  [/diamante|diamond/, 9, 'empujeH'],
+  [/lagartija|push up|flexion/, 7, 'empujeH'],
   [/pistol|bulgara/, 10, 'rodilla'],
-  [/sentadilla|squat|desplante|zancada/, 9, 'rodilla'],
-  [/wall sit/, 4, 'rodilla'],
+  [/desplante|zancada|lunge/, 9, 'rodilla'],
+  [/sentadilla|squat/, 8, 'rodilla'],
+  [/wall sit/, 3, 'rodilla'],
   [/nordic/, 8, 'cadera'],
-  [/puente de gluteo sostenido/, 6, 'cadera'],
+  [/puente de gluteo sostenido/, 2, 'cadera'],
   [/puente|bisagra|peso muerto/, 7, 'cadera'],
   [/leg raise|elevaciones de pierna|toes to bar|dragon/, 8, 'core'],
   [/l sit|hollow|v-up/, 7, 'core'],
-  [/plancha lateral|aguante isometrico/, 5, 'core'],
+  [/aguante isometrico/, 2, 'core'],
+  [/plancha lateral/, 5, 'core'],
   [/plancha/, 6, 'core'],
   [/abs|abdom|crunch|russian|cracker/, 5, 'core'],
 ]
@@ -145,7 +150,7 @@ export function recortable(rt: Routine): boolean {
 const HABILIDAD: Familia[] = ['planche', 'lever']
 export function habilidadDe(rt: Routine, ya: RoutineItem[]): RoutineItem | null {
   if (ya.some(i => HABILIDAD.includes(valorDe(i).familia))) return null
-  const opciones = rt.items.filter(i => { const v = valorDe(i); return v.valor >= 7 && HABILIDAD.includes(v.familia) })
+  const opciones = rt.items.filter(i => { const v = valorDe(i); return v.valor >= 6 && HABILIDAD.includes(v.familia) }).sort((a, b) => valorDe(b).valor - valorDe(a).valor)
   const jala = ya.some(i => ['jalonV', 'jalonH'].includes(valorDe(i).familia))
   return opciones.find(i => valorDe(i).familia === (jala ? 'lever' : 'planche')) ?? opciones[0] ?? null
 }

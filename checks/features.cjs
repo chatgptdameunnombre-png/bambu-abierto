@@ -1772,17 +1772,23 @@ ok('rutina armada por Bambú: días, tiempo, nivel y equipo, sin repetir ejercic
   const quince = A.recortar(rt, 15), treinta = A.recortar(rt, 30)
   assert.deepEqual(quince.items.map(i => i.name), ['Front lever tuck', 'Dominadas', 'Remo con toalla en barra', 'Chin ups'], '15 min: abre con la habilidad del día y sigue con los compuestos grandes, no los primeros de la lista')
   assert.equal(quince.rounds, 2)
-  assert.deepEqual(treinta.items.map(i => i.name), ['Front lever tuck', 'Dominadas', 'Curl de toalla superior', 'Remo con toalla en barra', 'Chin ups'], '30 min: suma una habilidad y un aislado del día, en el orden de la rutina')
+  assert.deepEqual(treinta.items.map(i => i.name), ['Muscle up', 'Front lever tuck', 'Dominadas', 'Remo con toalla en barra', 'Chin ups'], '30 min: entra el muscle up antes que el curl, en el orden de la rutina')
   assert.equal(treinta.rounds, 3)
   assert.ok(quince.items.every(i => i.rounds === undefined && i.when === undefined), 'en la sesión corta todo va en circuito')
   assert.equal(A.recortar(rt, 0), rt, 'completa no cambia nada')
   const pecho = { title: 'Pecho', rounds: 3, items: [it('Ranita', 'seconds', 20, { when: 'before', rounds: 5 }), it('Tuck planche', 'seconds', 10, { when: 'before', rounds: 5 }), it('Pike push ups', 'reps', 5, { when: 'before', rounds: 4 }), it('Handstand pecho a la pared', 'seconds', 30), it('Planche lean', 'seconds', 10), it('Fondos'), it('Lagartijas', 'reps', 15), it('Lagartijas declinadas', 'reps', 15), it('Lagartijas inclinadas', 'reps', 15), it('Colgarse de la barra', 'seconds', 30)] }
-  assert.deepEqual(A.recortar(pecho, 15).items.map(i => i.name), ['Ranita', 'Pike push ups', 'Fondos', 'Lagartijas'], 'la habilidad primero y luego un empuje vertical, un fondo y un empuje horizontal antes de repetir familia')
+  assert.deepEqual(A.recortar(pecho, 15).items.map(i => i.name), ['Tuck planche', 'Pike push ups', 'Fondos', 'Lagartijas declinadas'], 'la habilidad más difícil primero y la variante más difícil de cada movimiento')
+  const pecho2 = { ...pecho, items: [...pecho.items, it('Lagartijas diamante', 'reps', 10)] }
+  assert.deepEqual(A.recortar(pecho2, 30).items.map(i => i.name), ['Tuck planche', 'Pike push ups', 'Fondos', 'Lagartijas declinadas', 'Lagartijas diamante'], 'media: suma diamante, no las lagartijas normales ni la ranita')
+  const principiante = { title: 'Pecho', rounds: 3, items: [it('Ranita', 'seconds', 20), it('Lagartijas'), it('Fondos en banco'), it('Pike push ups'), it('Plancha', 'seconds', 30)] }
+  assert.equal(A.recortar(principiante, 15).items[0].name, 'Ranita', 'si solo tiene ranita, la ranita sigue siendo su habilidad')
   const sabado = { title: 'Espalda', rounds: 3, items: [it('Ranita', 'seconds', 20, { when: 'before', rounds: 3 }), it('Front lever tuck', 'seconds', 10), it('Dominadas', 'reps', 5), it('Remo con toalla en barra'), it('Chin ups', 'reps', 5)] }
   assert.deepEqual(A.recortar(sabado, 15).items.map(i => i.name), ['Front lever tuck', 'Dominadas', 'Remo con toalla en barra', 'Chin ups'], 'en día de jalón la habilidad es la de jalón')
   assert.equal(A.recortar(sabado, 30).items.length, 5, '30 min sigue en 5 ejercicios')
   const pierna = { title: 'Piernas', rounds: 3, items: [it('Sentadillas', 'reps', 15), it('Hollow hold', 'seconds', 45), it('Desplantes', 'reps', 15), it('Pistol squat', 'reps', 5, { sides: true, rounds: 2 }), it('Wall sit', 'seconds', 60), it('Russian twist', 'reps', 55), it('Elevaciones de talón a una pierna', 'reps', 15, { sides: true }), it('Leg raises', 'reps', 15), it('Superman', 'seconds', 20)] }
-  assert.deepEqual(A.recortar(pierna, 15).items.map(i => i.name), ['Sentadillas', 'Pistol squat', 'Leg raises'])
+  assert.deepEqual(A.recortar(pierna, 15).items.map(i => i.name), ['Desplantes', 'Pistol squat', 'Leg raises'], 'desplantes antes que sentadillas')
+  assert.deepEqual(A.recortar(pierna, 30).items.map(i => i.name), ['Sentadillas', 'Hollow hold', 'Desplantes', 'Pistol squat', 'Leg raises'])
+  assert.ok(['Wall sit', 'Puente de glúteo sostenido', 'Aguante isométrico de abs'].every(n => A.valorDe(it(n, 'seconds', 30)).valor < 4), 'los aguantes que no son habilidad no entran en la corta')
   const descanso = { title: 'Descanso activo', rounds: 3, items: [it('Práctica de handstand', 'seconds', 300, { when: 'before', rounds: 1 }), it('Colgarse de la barra', 'seconds', 30), it('Estiramientos 10 min', 'free', 0, { when: 'after' }), it('Correr 5 km o bici', 'free', 0, { when: 'after' })] }
   assert.equal(A.recortable(descanso), false, 'un día sin 3 ejercicios de fuerza no ofrece sesión corta')
   assert.equal(A.recortar(descanso, 15), descanso)

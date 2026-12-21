@@ -4,30 +4,21 @@ Un solo Bambú donde están la versión de Gael y la de Kiki, completas, y cada 
 
 ## El siguiente paso
 
-Todo está listo y probado en una copia. **Falta instalarlo en el Bambú de Gael.** Hay dos maneras:
+**Ya está arriba.** Gael juntó todo el 19 de diciembre con el PR 39, que trae el 36, el 37 y el 38. Falta que Kiki cree su cuenta en el link principal, pase su historial y pruebe en su iPhone, con Google y con el reloj.
 
-**A. Lo instala Gael o su asistente (recomendada).** Sigue los pasos 0 a 4 de aquí abajo, en ese orden. Así no tiene que darle a nadie acceso a su base.
-
-**B. Lo instala Kiki.** Para eso Gael tiene que:
-
-1. Invitar a Kiki al repositorio `GaelProspectlab21/bambu-abierto`, con permiso de escritura.
-2. Invitar a Kiki a su organización de Supabase, con el rol Developer. El acceso a GitHub no incluye la base. **Ojo:** Supabase invita por organización, así que Kiki vería todos los proyectos y datos que tenga ahí. Limitarlo a un solo proyecto solo se puede en los planes Team y Enterprise. El enlace dura 24 horas y al terminar conviene quitar el acceso. ([Documentación de Supabase](https://supabase.com/docs/guides/platform/access-control))
-3. Aprobar el [PR 38](https://github.com/GaelProspectlab21/bambu-abierto/pull/38). Quien abre un PR no puede aprobarlo.
-
-También se pueden combinar: Gael hace los pasos 1 y 2 y aprueba, y Kiki junta el PR y comprueba. Para eso basta la invitación de GitHub.
+Es un **experimento hasta el 31 de enero de 2027**. Ese día se elige una versión y lo bueno de la otra se rehace dentro.
 
 ## Cómo va
 
-| Parte | Estado al 18 de diciembre |
+| Parte | Estado al 21 de diciembre |
 |---|---|
-| Código de las dos versiones | Listo en el PR 38 |
-| Pruebas automáticas del PR | Pasan |
-| Base y funciones en Supabase | Falta instalar |
-| Página en el link principal | Falta juntar el PR 38 |
-| Cuenta de Kiki | La crea cuando quede arriba |
-| Prueba en iPhone, con Google y con el reloj físico | Después de instalar |
-
-Las dos marcas rojas de Vercel en el PR no son una falla. Piden que Gael autorice el link de prueba, porque el cambio viene de otra cuenta.
+| Código de las dos versiones | Juntado el 19 de diciembre (PR 39) |
+| Pruebas automáticas | Pasan |
+| Página en el link principal | En línea: la de Gael en `/` y la de Kiki en `/kiki/`, las dos abren sin errores |
+| Base y funciones en Supabase | Se comprueban al crear la cuenta de Kiki |
+| Cuenta de Kiki | Falta crearla |
+| Prueba en iPhone, con Google y con el reloj físico | Falta |
+| `/kiki/` sin señal desde la primera visita | Pendiente (hoy funciona desde la segunda) |
 
 ## Para qué es
 

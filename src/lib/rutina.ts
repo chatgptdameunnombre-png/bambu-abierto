@@ -365,6 +365,21 @@ function press(rt: Routine, i: number): Routine {
   if (i === 1 || i === 4) return alFinal(conColgar(intercalarPiernas(antesDeColgar(rt, newItem('Compresión sentado', 'reps', 10)))), { ...newItem('Estiramiento pancake y pike 5 min', 'free', 0), when: 'after' })
   return rt
 }
+const LUNES_LIGERO: [string, RoutineKind, number | null, 'before' | null][] = [
+  ['Ranita', 'seconds', null, 'before'], ['Tuck planche', 'seconds', null, 'before'],
+  ['Pike push ups', 'reps', 6, null], ['Planche lean', 'seconds', null, null], ['Fondos', 'reps', null, null],
+  ['Lagartijas declinadas', 'reps', 12, null], ['Lagartijas diamante', 'reps', null, null], ['Colgarse de la barra', 'seconds', null, null],
+]
+const BASE_LIGERO: Record<string, number> = { Ranita: 20, 'Tuck planche': 10, 'Planche lean': 10, Fondos: 10, 'Lagartijas diamante': 10, 'Colgarse de la barra': 30 }
+export function lunes2112(data: AppData): AppData {
+  const train = data.settings.train
+  const lunes = (rt: Routine): Routine => ({ ...rt, rounds: 3, items: LUNES_LIGERO.map(([name, kind, fija, when]) => {
+    const antes = rt.items.find(i => i.name === name && i.kind === kind)
+    const base = antes ?? newItem(name, kind, fija ?? BASE_LIGERO[name])
+    return { ...base, target: fija ?? base.target, when: when ?? undefined, rounds: when ? 3 : undefined, quiet: undefined }
+  }) })
+  return { ...data, settings: { ...data.settings, train: train ? { ...train, week: train.week.map((rt, i) => rt && i === 0 ? lunes(rt) : rt) } : undefined, lunes2112: true } }
+}
 export function chin2811(data: AppData): AppData {
   const train = data.settings.train
   return { ...data, settings: { ...data.settings, train: train ? { ...train, week: train.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === 'Chin ups' && i.kind === 'reps' && i.target > 5 ? { ...i, target: 5, quiet: undefined } : i) } : rt) } : undefined, chin2811: true } }

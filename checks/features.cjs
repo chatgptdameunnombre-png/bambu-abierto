@@ -3528,6 +3528,29 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   })().catch(e => { console.error(e); process.exit(1) })
 }
 {
+  const R = moduleOf('rutina'), A = moduleOf('armar')
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.seedWeek() } })
+  const avanzo = normalizeData({ ...base, settings: { ...base.settings, train: { ...base.settings.train, week: base.settings.train.week.map((rt, i) => rt && i === 0 ? { ...rt, items: rt.items.map(it => it.name === 'Fondos' ? { ...it, target: 12 } : it.name === 'Lagartijas declinadas' ? { ...it, target: 17 } : it) } : rt) } } })
+  const m = normalizeData(R.lunes2112(avanzo))
+  const lunes = m.settings.train.week[0]
+  assert.deepEqual(lunes.items.map(i => [i.name, i.kind, i.target, i.when ?? '', i.rounds ?? 0]), [
+    ['Ranita', 'seconds', 20, 'before', 3], ['Tuck planche', 'seconds', 10, 'before', 3], ['Pike push ups', 'reps', 6, '', 0], ['Planche lean', 'seconds', 10, '', 0],
+    ['Fondos', 'reps', 12, '', 0], ['Lagartijas declinadas', 'reps', 12, '', 0], ['Lagartijas diamante', 'reps', 10, '', 0], ['Colgarse de la barra', 'seconds', 30, '', 0]])
+  assert.equal(lunes.rounds, 3); assert.equal(m.settings.lunes2112, true)
+  const ids = new Map(avanzo.settings.train.week[0].items.map(i => [i.name, i.id]))
+  for (const i of lunes.items) assert.equal(i.id, ids.get(i.name), `${i.name} conserva su id`)
+  assert.ok(!lunes.items.some(i => /handstand/i.test(i.name)), 'sin handstand el lunes')
+  for (const i of [1, 2, 3, 4, 5, 6]) assert.deepEqual(m.settings.train.week[i], avanzo.settings.train.week[i], `el día ${i} no cambia`)
+  assert.ok(m.settings.train.week[3].items.some(i => i.name === 'Handstand pecho a la pared'), 'el jueves conserva el handstand')
+  assert.ok(A.minutosDe(lunes, 60) <= 45 && A.minutosDe(base.settings.train.week[0], 60) > 70, `lunes de ${A.minutosDe(base.settings.train.week[0], 60)} a ${A.minutosDe(lunes, 60)} min`)
+  assert.deepEqual(normalizeData(R.lunes2112(m)).settings.train.week[0], lunes, 'correrla dos veces da lo mismo')
+  const sinRutina = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true } })
+  assert.equal(normalizeData(R.lunes2112(sinRutina)).settings.lunes2112, true)
+  const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
+  assert.ok(app.includes('esKiki && data.profile.onboardingComplete && !data.settings.lunes2112) commit(d => d.settings.lunes2112 ? d : lunes2112(d))') && app.includes('data.settings.lunes2112]'))
+  ok('lunes más ligero (21-dic, aprobado por Kiki): sin handstand, ranita y tuck a 3 rondas, pike 6 en el circuito, declinadas 12; respeta lo que ya subió y no toca los otros días')
+}
+{
   const vite = fs.readFileSync(path.join(__dirname, '../vite.config.ts'), 'utf8')
   const csp = (vite.match(/"connect-src [^"]+"/) || [''])[0]
   const codigo = ['firebase.ts', 'finanzas.ts', 'clave.ts'].map(f => fs.readFileSync(path.join(__dirname, '../src/lib', f), 'utf8')).join('\n')

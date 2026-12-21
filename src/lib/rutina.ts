@@ -368,17 +368,28 @@ function press(rt: Routine, i: number): Routine {
 const LUNES_LIGERO: [string, RoutineKind, number | null, 'before' | null][] = [
   ['Ranita', 'seconds', null, 'before'], ['Tuck planche', 'seconds', null, 'before'],
   ['Pike push ups', 'reps', 6, null], ['Planche lean', 'seconds', null, null], ['Fondos', 'reps', null, null],
-  ['Lagartijas declinadas', 'reps', 12, null], ['Lagartijas diamante', 'reps', null, null], ['Colgarse de la barra', 'seconds', null, null],
+  ['Lagartijas declinadas', 'reps', 12, null], ['Lagartijas con toque de hombro', 'reps', null, null], ['Lagartijas diamante', 'reps', null, null], ['Colgarse de la barra', 'seconds', null, null],
 ]
-const BASE_LIGERO: Record<string, number> = { Ranita: 20, 'Tuck planche': 10, 'Planche lean': 10, Fondos: 10, 'Lagartijas diamante': 10, 'Colgarse de la barra': 30 }
-export function lunes2112(data: AppData): AppData {
+const BASE_LIGERO: Record<string, number> = { Ranita: 20, 'Tuck planche': 10, 'Planche lean': 10, Fondos: 10, 'Lagartijas con toque de hombro': 10, 'Lagartijas diamante': 10, 'Colgarse de la barra': 30 }
+export function lunesLigero(data: AppData): AppData {
   const train = data.settings.train
   const lunes = (rt: Routine): Routine => ({ ...rt, rounds: 3, items: LUNES_LIGERO.map(([name, kind, fija, when]) => {
-    const antes = rt.items.find(i => i.name === name && i.kind === kind)
+    const antes = rt.items.find(i => i.name === name && i.kind === kind) ?? train?.week.flatMap(x => x?.items ?? []).find(i => i.name === name && i.kind === kind && !i.when)
     const base = antes ?? newItem(name, kind, fija ?? BASE_LIGERO[name])
     return { ...base, target: fija ?? base.target, when: when ?? undefined, rounds: when ? 3 : undefined, quiet: undefined }
   }) })
-  return { ...data, settings: { ...data.settings, train: train ? { ...train, week: train.week.map((rt, i) => rt && i === 0 ? lunes(rt) : rt) } : undefined, lunes2112: true } }
+  return { ...data, settings: { ...data.settings, train: train ? { ...train, week: train.week.map((rt, i) => rt && i === 0 ? lunes(rt) : rt) } : undefined } }
+}
+const CAMBIADAS_2112 = ['Pike push ups', 'Lagartijas declinadas']
+export function lunesVuelve2112(data: AppData): AppData {
+  const train = data.settings.train
+  const original = seedWeek().week[0]
+  const vuelve = (rt: Routine): Routine => !original ? rt : { ...rt, rounds: original.rounds, items: original.items.map(o => {
+    const hoy = rt.items.find(i => i.name === o.name && i.kind === o.kind)
+    if (!hoy) return o
+    return { ...hoy, target: CAMBIADAS_2112.includes(o.name) ? o.target : hoy.target, when: o.when, rounds: o.rounds }
+  }) }
+  return { ...data, settings: { ...data.settings, train: train && data.settings.lunes2112 ? { ...train, week: train.week.map((rt, i) => rt && i === 0 ? vuelve(rt) : rt) } : train, lunesVuelve2112: true } }
 }
 export function chin2811(data: AppData): AppData {
   const train = data.settings.train

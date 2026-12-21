@@ -132,6 +132,7 @@ export type Settings = {
   presupuestos?: Record<string, number>
   chin2811?: boolean
   lunes2112?: boolean
+  lunesVuelve2112?: boolean
   hoyNo?: { day: string; names: string[] }
   cortas?: Record<string, Corta>
   deporteFijo?: { id: string; dias: number[] }
@@ -617,6 +618,7 @@ export function cleanSettings(value: unknown): Settings {
     finanzasPideGoogle: v.finanzasPideGoogle === true && v.finanzasGoogle !== true && !cleanClave(v.finanzasClave) ? true : undefined,
     chin2811: v.chin2811 === true ? true : undefined,
     lunes2112: v.lunes2112 === true ? true : undefined,
+    lunesVuelve2112: v.lunesVuelve2112 === true ? true : undefined,
     presupuestos: cleanPresupuestos(v.presupuestos),
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     cortas: cleanCortas(v.cortas),

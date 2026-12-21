@@ -3530,25 +3530,29 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
 {
   const R = moduleOf('rutina'), A = moduleOf('armar')
   const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.seedWeek() } })
-  const avanzo = normalizeData({ ...base, settings: { ...base.settings, train: { ...base.settings.train, week: base.settings.train.week.map((rt, i) => rt && i === 0 ? { ...rt, items: rt.items.map(it => it.name === 'Fondos' ? { ...it, target: 12 } : it.name === 'Lagartijas declinadas' ? { ...it, target: 17 } : it) } : rt) } } })
-  const m = normalizeData(R.lunes2112(avanzo))
-  const lunes = m.settings.train.week[0]
-  assert.deepEqual(lunes.items.map(i => [i.name, i.kind, i.target, i.when ?? '', i.rounds ?? 0]), [
-    ['Ranita', 'seconds', 20, 'before', 3], ['Tuck planche', 'seconds', 10, 'before', 3], ['Pike push ups', 'reps', 6, '', 0], ['Planche lean', 'seconds', 10, '', 0],
-    ['Fondos', 'reps', 12, '', 0], ['Lagartijas declinadas', 'reps', 12, '', 0], ['Lagartijas diamante', 'reps', 10, '', 0], ['Colgarse de la barra', 'seconds', 30, '', 0]])
-  assert.equal(lunes.rounds, 3); assert.equal(m.settings.lunes2112, true)
-  const ids = new Map(avanzo.settings.train.week[0].items.map(i => [i.name, i.id]))
-  for (const i of lunes.items) assert.equal(i.id, ids.get(i.name), `${i.name} conserva su id`)
-  assert.ok(!lunes.items.some(i => /handstand/i.test(i.name)), 'sin handstand el lunes')
-  for (const i of [1, 2, 3, 4, 5, 6]) assert.deepEqual(m.settings.train.week[i], avanzo.settings.train.week[i], `el día ${i} no cambia`)
-  assert.ok(m.settings.train.week[3].items.some(i => i.name === 'Handstand pecho a la pared'), 'el jueves conserva el handstand')
-  assert.ok(A.minutosDe(lunes, 60) <= 45 && A.minutosDe(base.settings.train.week[0], 60) > 70, `lunes de ${A.minutosDe(base.settings.train.week[0], 60)} a ${A.minutosDe(lunes, 60)} min`)
-  assert.deepEqual(normalizeData(R.lunes2112(m)).settings.train.week[0], lunes, 'correrla dos veces da lo mismo')
-  const sinRutina = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true } })
-  assert.equal(normalizeData(R.lunes2112(sinRutina)).settings.lunes2112, true)
+  const forma = rt => rt.items.map(i => [i.name, i.kind, i.target, i.when ?? '', i.rounds ?? 0])
+  const avanzo = normalizeData({ ...base, settings: { ...base.settings, train: { ...base.settings.train, week: base.settings.train.week.map((rt, i) => rt && i === 0 ? { ...rt, items: rt.items.map(it => it.name === 'Fondos' ? { ...it, target: 12 } : it.name === 'Ranita' ? { ...it, target: 25 } : it) } : rt) } } })
+  const ligero = normalizeData(R.lunesLigero(avanzo))
+  const lunes = ligero.settings.train.week[0]
+  assert.deepEqual(forma(lunes), [
+    ['Ranita', 'seconds', 25, 'before', 3], ['Tuck planche', 'seconds', 10, 'before', 3], ['Pike push ups', 'reps', 6, '', 0], ['Planche lean', 'seconds', 10, '', 0],
+    ['Fondos', 'reps', 12, '', 0], ['Lagartijas declinadas', 'reps', 12, '', 0], ['Lagartijas con toque de hombro', 'reps', 10, '', 0], ['Lagartijas diamante', 'reps', 10, '', 0], ['Colgarse de la barra', 'seconds', 30, '', 0]])
+  assert.equal(lunes.rounds, 3); assert.equal(ligero.settings.lunes2112, undefined, 'la propuesta no se marca sola')
+  for (const i of [1, 2, 3, 4, 5, 6]) assert.deepEqual(ligero.settings.train.week[i], avanzo.settings.train.week[i], `el día ${i} no cambia`)
+  assert.ok(A.minutosDe(lunes, 60) <= 45, `lunes ligero de ${A.minutosDe(lunes, 60)} min`)
+  const viejoLigero = normalizeData({ ...ligero, settings: { ...ligero.settings, lunes2112: true, train: { ...ligero.settings.train, week: ligero.settings.train.week.map((rt, i) => i === 0 ? { ...rt, items: rt.items.filter(x => x.name !== 'Lagartijas con toque de hombro') } : rt) } } })
+  const vuelto = normalizeData(R.lunesVuelve2112(viejoLigero))
+  assert.deepEqual(forma(vuelto.settings.train.week[0]), forma(avanzo.settings.train.week[0]), 'si ya se había aplicado, el lunes regresa como estaba y conserva lo que subió')
+  assert.equal(vuelto.settings.train.week[0].rounds, avanzo.settings.train.week[0].rounds)
+  assert.equal(vuelto.settings.lunesVuelve2112, true)
+  for (const i of [1, 2, 3, 4, 5, 6]) assert.deepEqual(vuelto.settings.train.week[i], viejoLigero.settings.train.week[i])
+  const subio = normalizeData({ ...avanzo, settings: { ...avanzo.settings, train: { ...avanzo.settings.train, week: avanzo.settings.train.week.map((rt, i) => rt && i === 0 ? { ...rt, items: rt.items.map(it => it.name === 'Pike push ups' ? { ...it, target: 7 } : it.name === 'Lagartijas declinadas' ? { ...it, target: 17 } : it) } : rt) } } })
+  const nunca = normalizeData(R.lunesVuelve2112(subio))
+  assert.deepEqual(nunca.settings.train, subio.settings.train, 'si no se había aplicado no toca nada')
+  assert.equal(nunca.settings.lunesVuelve2112, true)
   const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
-  assert.ok(app.includes('esKiki && data.profile.onboardingComplete && !data.settings.lunes2112) commit(d => d.settings.lunes2112 ? d : lunes2112(d))') && app.includes('data.settings.lunes2112]'))
-  ok('lunes más ligero (21-dic, aprobado por Kiki): sin handstand, ranita y tuck a 3 rondas, pike 6 en el circuito, declinadas 12; respeta lo que ya subió y no toca los otros días')
+  assert.ok(app.includes('!data.settings.lunesVuelve2112) commit(d => d.settings.lunesVuelve2112 ? d : lunesVuelve2112(d))') && !app.includes('lunes2112(d)') && !app.includes('lunesLigero('), 'el lunes ligero no se aplica hasta el OK de Kiki')
+  ok('lunes: se regresa como estaba si ya se había aplicado (Kiki, 21-dic: "aun no"); la propuesta con toque de hombro queda lista sin aplicarse')
 }
 {
   const vite = fs.readFileSync(path.join(__dirname, '../vite.config.ts'), 'utf8')

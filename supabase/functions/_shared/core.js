@@ -827,7 +827,8 @@ function cleanRoutineItem(value, i) {
 		rounds: int(value.rounds, 1, 10),
 		when,
 		quiet: isDay(value.quiet) ? value.quiet : void 0,
-		sides: value.sides === true ? true : void 0
+		sides: value.sides === true ? true : void 0,
+		bloque: cleanText(value.bloque, 24) || void 0
 	});
 }
 function cleanRoutine(value) {
@@ -945,6 +946,7 @@ function cleanSettings(value) {
 		chin2811: v.chin2811 === true ? true : void 0,
 		lunes2112: v.lunes2112 === true ? true : void 0,
 		lunesVuelve2112: v.lunesVuelve2112 === true ? true : void 0,
+		empuje2112: v.empuje2112 === true ? true : void 0,
 		presupuestos: cleanPresupuestos(v.presupuestos),
 		hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? {
 			day: v.hoyNo.day,

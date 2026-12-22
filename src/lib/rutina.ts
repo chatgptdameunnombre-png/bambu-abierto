@@ -365,20 +365,46 @@ function press(rt: Routine, i: number): Routine {
   if (i === 1 || i === 4) return alFinal(conColgar(intercalarPiernas(antesDeColgar(rt, newItem('Compresión sentado', 'reps', 10)))), { ...newItem('Estiramiento pancake y pike 5 min', 'free', 0), when: 'after' })
   return rt
 }
-const LUNES_LIGERO: [string, RoutineKind, number | null, 'before' | null][] = [
-  ['Ranita', 'seconds', null, 'before'], ['Tuck planche', 'seconds', null, 'before'],
-  ['Pike push ups', 'reps', 6, null], ['Planche lean', 'seconds', null, null], ['Fondos', 'reps', null, null],
-  ['Lagartijas declinadas', 'reps', 12, null], ['Lagartijas con toque de hombro', 'reps', null, null], ['Lagartijas diamante', 'reps', null, null], ['Colgarse de la barra', 'seconds', null, null],
+type Fila = [string, RoutineKind, number | null, 'before' | null, string | null]
+const HS = 'Handstand'
+const EMPUJE: Fila[] = [
+  ['Ranita', 'seconds', null, 'before', null], ['Tuck planche', 'seconds', null, 'before', null],
+  ['Handstand pecho a la pared', 'seconds', null, null, HS], ['Despegar pies en handstand', 'reps', null, null, HS], ['Negativas de handstand a ranita', 'reps', null, null, HS], ['Handstand toque de hombros', 'reps', null, null, HS],
+  ['Pike push ups', 'reps', 6, null, null], ['Planche lean', 'seconds', null, null, null], ['Fondos', 'reps', null, null, null],
+  ['Lagartijas declinadas', 'reps', 12, null, null], ['Lagartijas inclinadas', 'reps', null, null, null], ['Lagartijas con toque de hombro', 'reps', null, null, null], ['Lagartijas diamante', 'reps', null, null, null], ['Colgarse de la barra', 'seconds', null, null, null],
 ]
-const BASE_LIGERO: Record<string, number> = { Ranita: 20, 'Tuck planche': 10, 'Planche lean': 10, Fondos: 10, 'Lagartijas con toque de hombro': 10, 'Lagartijas diamante': 10, 'Colgarse de la barra': 30 }
-export function lunesLigero(data: AppData): AppData {
+const BASE_EMPUJE: Record<string, number> = { Ranita: 20, 'Tuck planche': 10, 'Handstand pecho a la pared': 30, 'Despegar pies en handstand': 5, 'Negativas de handstand a ranita': 3, 'Handstand toque de hombros': 7, 'Planche lean': 10, Fondos: 10, 'Lagartijas inclinadas': 15, 'Lagartijas con toque de hombro': 10, 'Lagartijas diamante': 10, 'Colgarse de la barra': 30 }
+const TITULO_EMPUJE = 'Hombros, pecho y tríceps'
+export function empujeConBloque(data: AppData, dias: number[] = [0, 3]): AppData {
   const train = data.settings.train
-  const lunes = (rt: Routine): Routine => ({ ...rt, rounds: 3, items: LUNES_LIGERO.map(([name, kind, fija, when]) => {
-    const antes = rt.items.find(i => i.name === name && i.kind === kind) ?? train?.week.flatMap(x => x?.items ?? []).find(i => i.name === name && i.kind === kind && !i.when)
-    const base = antes ?? newItem(name, kind, fija ?? BASE_LIGERO[name])
-    return { ...base, target: fija ?? base.target, when: when ?? undefined, rounds: when ? 3 : undefined, quiet: undefined }
+  if (!train) return data
+  const todos = train.week.flatMap(x => x?.items ?? [])
+  const dia = (rt: Routine): Routine => ({ ...rt, rounds: 3, items: EMPUJE.map(([name, kind, fija, when, bloque]) => {
+    const propio = rt.items.find(i => i.name === name && i.kind === kind)
+    const otro = propio ? undefined : todos.find(i => i.name === name && i.kind === kind && !i.when) ?? todos.find(i => i.name === name && i.kind === kind)
+    const base = propio ?? (otro ? { ...newItem(name, kind, otro.target), ...(otro.sides ? { sides: true } : {}) } : newItem(name, kind, fija ?? BASE_EMPUJE[name]))
+    return { ...base, target: fija ?? base.target, when: when ?? undefined, rounds: when ? 3 : undefined, quiet: undefined, bloque: bloque ?? undefined }
   }) })
-  return { ...data, settings: { ...data.settings, train: train ? { ...train, week: train.week.map((rt, i) => rt && i === 0 ? lunes(rt) : rt) } : undefined } }
+  const es = (rt: Routine | null) => !!rt && (rt.title === TITULO_EMPUJE || rt.items.some(i => i.name === 'Tuck planche'))
+  return { ...data, settings: { ...data.settings, train: { ...train, week: train.week.map((rt, i) => rt && dias.includes(i) && es(rt) ? dia(rt) : rt) } } }
+}
+export function empuje2112(data: AppData): AppData {
+  const d = empujeConBloque(data)
+  return { ...d, settings: { ...d.settings, empuje2112: true } }
+}
+export function bloquesDe(rt: Routine | null): { bloque: string; nombres: string[] }[] {
+  if (!rt) return []
+  const out: { bloque: string; nombres: string[] }[] = []
+  for (const i of rt.items) if (i.bloque) { const b = out.find(x => x.bloque === i.bloque); if (b) b.nombres.push(i.name); else out.push({ bloque: i.bloque, nombres: [i.name] }) }
+  return out
+}
+export function bloqueEmpezado(data: AppData, day: string, nombres: string[]): boolean {
+  return nombres.some(n => setsOn(data, day, n).length > 0)
+}
+export function conHoyNoVarios(data: AppData, day: string, nombres: string[], fuera = true): AppData {
+  const antes = hoyNoDe(data, day)
+  const names = fuera ? [...new Set([...antes, ...nombres])] : antes.filter(n => !nombres.includes(n))
+  return { ...data, settings: { ...data.settings, hoyNo: names.length ? { day, names } : undefined } }
 }
 const CAMBIADAS_2112 = ['Pike push ups', 'Lagartijas declinadas']
 export function lunesVuelve2112(data: AppData): AppData {

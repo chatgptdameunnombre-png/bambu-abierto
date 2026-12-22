@@ -1907,3 +1907,9 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-editar-dep { display: grid; gap: 14px; padding-bottom: 6px; }
 .d-editar-dep-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .d-deporte-hechos li > .d-dep-info { flex: 1; min-width: 0; }
+.d-ex .d-ex-bloque { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 4px 2px; }
+.d-ex-bloque span { display: grid; gap: 2px; min-width: 0; }
+.d-ex-bloque b { font-size: 14px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--d-purple); }
+.d-ex-bloque small { font-size: 13px; font-weight: 700; color: var(--d-dim); }
+.d-ex-bloque .d-link { padding: 0; }
+.d-ex li.en-bloque .d-ex-row { border-left: 6px solid var(--d-purple); }

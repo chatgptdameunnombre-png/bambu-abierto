@@ -3532,14 +3532,60 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.seedWeek() } })
   const forma = rt => rt.items.map(i => [i.name, i.kind, i.target, i.when ?? '', i.rounds ?? 0])
   const avanzo = normalizeData({ ...base, settings: { ...base.settings, train: { ...base.settings.train, week: base.settings.train.week.map((rt, i) => rt && i === 0 ? { ...rt, items: rt.items.map(it => it.name === 'Fondos' ? { ...it, target: 12 } : it.name === 'Ranita' ? { ...it, target: 25 } : it) } : rt) } } })
-  const ligero = normalizeData(R.lunesLigero(avanzo))
-  const lunes = ligero.settings.train.week[0]
-  assert.deepEqual(forma(lunes), [
-    ['Ranita', 'seconds', 25, 'before', 3], ['Tuck planche', 'seconds', 10, 'before', 3], ['Pike push ups', 'reps', 6, '', 0], ['Planche lean', 'seconds', 10, '', 0],
-    ['Fondos', 'reps', 12, '', 0], ['Lagartijas declinadas', 'reps', 12, '', 0], ['Lagartijas con toque de hombro', 'reps', 10, '', 0], ['Lagartijas diamante', 'reps', 10, '', 0], ['Colgarse de la barra', 'seconds', 30, '', 0]])
-  assert.equal(lunes.rounds, 3); assert.equal(ligero.settings.lunes2112, undefined, 'la propuesta no se marca sola')
-  for (const i of [1, 2, 3, 4, 5, 6]) assert.deepEqual(ligero.settings.train.week[i], avanzo.settings.train.week[i], `el día ${i} no cambia`)
-  assert.ok(A.minutosDe(lunes, 60) <= 45, `lunes ligero de ${A.minutosDe(lunes, 60)} min`)
+  const LIGERO_VIEJO = ['Ranita', 'Tuck planche', 'Pike push ups', 'Planche lean', 'Fondos', 'Lagartijas declinadas', 'Lagartijas diamante', 'Colgarse de la barra']
+  const ligero = { ...avanzo, settings: { ...avanzo.settings, train: { ...avanzo.settings.train, week: avanzo.settings.train.week.map((rt, i) => i === 0 ? { ...rt, rounds: 3, items: LIGERO_VIEJO.map(n => { const it = rt.items.find(x => x.name === n); return { ...it, target: n === 'Pike push ups' ? 6 : n === 'Lagartijas declinadas' ? 12 : it.target, when: it.when === 'before' && n !== 'Pike push ups' ? 'before' : undefined, rounds: it.when === 'before' && n !== 'Pike push ups' ? 3 : undefined } }) } : rt) } } }
+  const EMPUJE = (ranita, tuck, fondos, toque = 10) => [
+    ['Ranita', 'seconds', ranita, 'before', 3], ['Tuck planche', 'seconds', tuck, 'before', 3],
+    ['Handstand pecho a la pared', 'seconds', 30, '', 0], ['Despegar pies en handstand', 'reps', 5, '', 0], ['Negativas de handstand a ranita', 'reps', 3, '', 0], ['Handstand toque de hombros', 'reps', 7, '', 0],
+    ['Pike push ups', 'reps', 6, '', 0], ['Planche lean', 'seconds', 10, '', 0], ['Fondos', 'reps', fondos, '', 0], ['Lagartijas declinadas', 'reps', 12, '', 0], ['Lagartijas inclinadas', 'reps', 15, '', 0],
+    ['Lagartijas con toque de hombro', 'reps', toque, '', 0], ['Lagartijas diamante', 'reps', 10, '', 0], ['Colgarse de la barra', 'seconds', 30, '', 0]]
+  const HS4 = ['Handstand pecho a la pared', 'Despegar pies en handstand', 'Negativas de handstand a ranita', 'Handstand toque de hombros']
+  const emp = normalizeData(R.empuje2112(avanzo))
+  const [lun, jue] = [emp.settings.train.week[0], emp.settings.train.week[3]]
+  assert.deepEqual(forma(lun), EMPUJE(25, 10, 12), 'lunes con inclinadas y el bloque de handstand, respetando lo que subió')
+  assert.deepEqual(forma(jue), EMPUJE(20, 15, 10), 'jueves igual, con sus propios números')
+  for (const rt of [lun, jue]) {
+    assert.equal(rt.rounds, 3)
+    assert.deepEqual(rt.items.filter(i => i.bloque).map(i => [i.name, i.bloque]), HS4.map(n => [n, 'Handstand']), 'solo los 4 de handstand forman el bloque')
+    assert.equal(new Set(rt.items.map(i => i.id)).size, rt.items.length, 'sin ids repetidos en el día')
+    assert.equal(A.minutosDe(rt, 60), 70)
+  }
+  assert.equal(lun.items.find(i => i.name === 'Ranita').id, avanzo.settings.train.week[0].items.find(i => i.name === 'Ranita').id, 'lo que ya estaba conserva su id')
+  assert.notEqual(lun.items.find(i => i.name === 'Lagartijas con toque de hombro').id, jue.items.find(i => i.name === 'Lagartijas con toque de hombro').id, 'lo que se toma del jueves lleva id propio')
+  assert.equal(emp.settings.empuje2112, true)
+  for (const i of [1, 2, 4, 5, 6]) assert.deepEqual(emp.settings.train.week[i], avanzo.settings.train.week[i], `el día ${i} no cambia`)
+  const subioToque = normalizeData({ ...avanzo, settings: { ...avanzo.settings, train: { ...avanzo.settings.train, week: avanzo.settings.train.week.map((rt, i) => rt && i === 3 ? { ...rt, items: rt.items.map(it => it.name === 'Lagartijas con toque de hombro' ? { ...it, target: 13 } : it) } : rt) } } })
+  assert.deepEqual(forma(normalizeData(R.empuje2112(subioToque)).settings.train.week[0]), EMPUJE(25, 10, 12, 13), 'el lunes toma el toque de hombro del jueves con lo que ya subió')
+  assert.deepEqual(normalizeData(R.empujeConBloque(emp)).settings.train, emp.settings.train, 'aplicarlo dos veces no cambia nada')
+  const otraSemana = normalizeData({ ...avanzo, settings: { ...avanzo.settings, train: { ...avanzo.settings.train, week: avanzo.settings.train.week.map((rt, i) => i === 0 ? avanzo.settings.train.week[1] : rt) } } })
+  assert.deepEqual(normalizeData(R.empuje2112(otraSemana)).settings.train.week[0], otraSemana.settings.train.week[0], 'un lunes que ya no es de empuje no se toca')
+  assert.equal(normalizeData(R.empuje2112({ ...avanzo, settings: { ...avanzo.settings, train: undefined } })).settings.train, undefined)
+  const raro = normalizeData({ ...emp, settings: { ...emp.settings, train: { ...emp.settings.train, week: emp.settings.train.week.map((rt, i) => i === 0 ? { ...rt, items: rt.items.map((it, k) => k === 2 ? { ...it, bloque: 7 } : k === 3 ? { ...it, bloque: 'x'.repeat(60) } : it) } : rt) } } })
+  assert.equal(raro.settings.train.week[0].items[2].bloque, undefined); assert.equal(raro.settings.train.week[0].items[3].bloque.length, 24)
+  const dia = '2026-12-21'
+  assert.equal(R.weekIndex(dia), 0)
+  const bl = R.bloquesDe(R.routineFor(emp, dia))
+  assert.deepEqual(bl, [{ bloque: 'Handstand', nombres: HS4 }])
+  assert.deepEqual(R.bloquesDe(null), [])
+  assert.ok(!R.bloqueEmpezado(emp, dia, HS4))
+  assert.ok(R.bloqueEmpezado(R.logSet(emp, dia, lun.items[3], 5), dia, HS4), 'con una serie del bloque ya no se puede saltar entero')
+  const otroNo = R.conHoyNo(emp, dia, 'Fondos')
+  const sinHs = R.conHoyNoVarios(otroNo, dia, HS4)
+  assert.deepEqual(sinHs.settings.hoyNo, { day: dia, names: ['Fondos', ...HS4] }, 'saltar el bloque no borra otros "hoy no"')
+  const sinSolo = R.conHoyNoVarios(emp, dia, HS4)
+  const rtSin = R.routineFor(sinSolo, dia)
+  assert.equal(rtSin.items.length, 10); assert.ok(!rtSin.items.some(i => i.bloque))
+  assert.equal(A.minutosDe(rtSin, 60), 50, 'sin handstand son 50 min')
+  let hecho = sinSolo
+  for (const st of R.stepsOf(rtSin)) hecho = R.logSet(hecho, dia, st.item, st.item.target || 1)
+  assert.ok(R.avanceRutina(hecho, dia, R.routineFor(hecho, dia)).hecha, 'sin el bloque la rutina queda completa')
+  assert.ok(!R.avanceRutina(R.conHoyNoVarios(hecho, dia, HS4, false), dia, R.routineFor(R.conHoyNoVarios(hecho, dia, HS4, false), dia)).hecha, 'si lo regresas, faltan sus series')
+  const regreso = R.conHoyNoVarios(sinHs, dia, HS4, false)
+  assert.deepEqual(regreso.settings.hoyNo, { day: dia, names: ['Fondos'] }); assert.equal(R.conHoyNoVarios(sinSolo, dia, HS4, false).settings.hoyNo, undefined)
+  const mr = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
+  assert.ok(mr.includes('commit(d => conHoyNoVarios(d, today, saltaBloque.nombres)) }}>Hoy sin {saltaBloque.bloque.toLowerCase()}</button>') && mr.includes('const saltaBloque = bloqueAqui && !bloqueEmpezado(data, today, bloqueAqui.nombres) ? bloqueAqui : null'), 'en la rutina, el primero del bloque ofrece saltarlo entero')
+  assert.ok(mr.includes('<li className="d-ex-bloque">') && mr.includes('commit(d => conHoyNoVarios(d, today, bq.nombres)) }}>Hoy sin {bq.bloque.toLowerCase()}</button>') && mr.includes('Si no tienes espacio, se puede saltar.'), 'la lista marca el bloque y deja saltarlo antes de empezar')
+  assert.ok(mr.includes('commit(d => conHoyNoVarios(d, today, b.nombres, false)) }}>Regresar</button>') && mr.includes('const bloquesFuera = bloquesDe(rtBase).filter(b => b.nombres.every(n => fueraHoy.includes(n)))'), 'el bloque saltado se regresa de un toque')
   const viejoLigero = normalizeData({ ...ligero, settings: { ...ligero.settings, lunes2112: true, train: { ...ligero.settings.train, week: ligero.settings.train.week.map((rt, i) => i === 0 ? { ...rt, items: rt.items.filter(x => x.name !== 'Lagartijas con toque de hombro') } : rt) } } })
   const vuelto = normalizeData(R.lunesVuelve2112(viejoLigero))
   assert.deepEqual(forma(vuelto.settings.train.week[0]), forma(avanzo.settings.train.week[0]), 'si ya se había aplicado, el lunes regresa como estaba y conserva lo que subió')
@@ -3551,8 +3597,9 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.deepEqual(nunca.settings.train, subio.settings.train, 'si no se había aplicado no toca nada')
   assert.equal(nunca.settings.lunesVuelve2112, true)
   const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
-  assert.ok(app.includes('!data.settings.lunesVuelve2112) commit(d => d.settings.lunesVuelve2112 ? d : lunesVuelve2112(d))') && !app.includes('lunes2112(d)') && !app.includes('lunesLigero('), 'el lunes ligero no se aplica hasta el OK de Kiki')
-  ok('lunes: se regresa como estaba si ya se había aplicado (Kiki, 21-dic: "aun no"); la propuesta con toque de hombro queda lista sin aplicarse')
+  assert.ok(app.includes('!data.settings.lunesVuelve2112) commit(d => d.settings.lunesVuelve2112 ? d : lunesVuelve2112(d))') && !app.includes('lunes2112(d)'), 'el lunes ligero viejo ya no se aplica')
+  assert.ok(app.includes('data.settings.lunesVuelve2112 && !data.settings.empuje2112) commit(d => d.settings.empuje2112 ? d : empuje2112(d))'), 'lunes y jueves nuevos se aplican una vez, después del regreso')
+  ok('lunes y jueves (Kiki, 21-dic): inclinadas, toque de hombro y el bloque de handstand que se salta de un toque si no hay espacio (70 min con él, 50 sin él); lo que ya subió se respeta')
 }
 {
   const vite = fs.readFileSync(path.join(__dirname, '../vite.config.ts'), 'utf8')

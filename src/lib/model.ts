@@ -70,7 +70,7 @@ export type HabitAuto = 'bible' | 'reading' | 'training' | 'focus'
 export type HabitDef = { id: string; label: string; mark: string; archived?: boolean; auto?: HabitAuto; when?: 'manana' }
 export type ChecklistItem = { id: string; label: string; enabled: boolean }
 export type RoutineKind = 'reps' | 'seconds' | 'free'
-export type RoutineItem = { id: string; name: string; kind: RoutineKind; target: number; rounds?: number; when?: 'before' | 'after'; quiet?: string; sides?: boolean }
+export type RoutineItem = { id: string; name: string; kind: RoutineKind; target: number; rounds?: number; when?: 'before' | 'after'; quiet?: string; sides?: boolean; bloque?: string }
 export type Routine = { title: string; rounds: number; items: RoutineItem[] }
 export type TrainPlan = { week: (Routine | null)[]; deadline: string; lock: boolean; restSeconds: number }
 /** Horas de los recordatorios (HH:MM, vacío = apagado). La lógica de cuándo suenan vive en reminders.ts. */
@@ -133,6 +133,7 @@ export type Settings = {
   chin2811?: boolean
   lunes2112?: boolean
   lunesVuelve2112?: boolean
+  empuje2112?: boolean
   hoyNo?: { day: string; names: string[] }
   cortas?: Record<string, Corta>
   deporteFijo?: { id: string; dias: number[] }
@@ -534,7 +535,7 @@ function cleanRoutineItem(value: unknown, i: number): RoutineItem | null {
   if (!name) return null
   const kind = (['reps', 'seconds', 'free'] as const).find(k => k === value.kind) ?? 'reps'
   const when = value.when === 'before' || value.when === 'after' ? value.when : undefined
-  return compact({ id: cleanText(value.id, 40) || `i${i}`, name, kind, target: int(value.target, 0, 3600) ?? 0, rounds: int(value.rounds, 1, 10), when, quiet: isDay(value.quiet) ? value.quiet : undefined, sides: value.sides === true ? true : undefined }) as RoutineItem
+  return compact({ id: cleanText(value.id, 40) || `i${i}`, name, kind, target: int(value.target, 0, 3600) ?? 0, rounds: int(value.rounds, 1, 10), when, quiet: isDay(value.quiet) ? value.quiet : undefined, sides: value.sides === true ? true : undefined, bloque: cleanText(value.bloque, 24) || undefined }) as RoutineItem
 }
 function cleanRoutine(value: unknown): Routine | null {
   if (!isRecord(value) || !Array.isArray(value.items)) return null
@@ -619,6 +620,7 @@ export function cleanSettings(value: unknown): Settings {
     chin2811: v.chin2811 === true ? true : undefined,
     lunes2112: v.lunes2112 === true ? true : undefined,
     lunesVuelve2112: v.lunesVuelve2112 === true ? true : undefined,
+    empuje2112: v.empuje2112 === true ? true : undefined,
     presupuestos: cleanPresupuestos(v.presupuestos),
     hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? { day: v.hoyNo.day, names: [...new Set(v.hoyNo.names.filter((n): n is string => typeof n === 'string' && n.length > 0 && n.length <= 80))].slice(0, 40) } : undefined,
     cortas: cleanCortas(v.cortas),

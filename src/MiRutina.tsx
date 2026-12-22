@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
-import { applyBump, avanceRutina, bumps, CATALOG, clockOf, conCorta, conHoyNo, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
+import { applyBump, avanceRutina, bloqueEmpezado, bloquesDe, bumps, CATALOG, clockOf, conCorta, conHoyNo, conHoyNoVarios, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
 import { XP } from './lib/xp'
 import { chime, useNow, useWakeLock } from './ui'
 import { haptic } from './lib/haptic'
@@ -74,6 +74,8 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
   const pending = steps.filter(st => doneCount(data, today, st.item) < st.slot)
   const step: Step | null = (focus && pending.find(st => st.item.id === focus)) || nextStep(data, today, rt)
   const item = step?.item
+  const bloqueAqui = item?.bloque ? bloquesDe(rt).find(b => b.bloque === item.bloque) ?? null : null
+  const saltaBloque = bloqueAqui && !bloqueEmpezado(data, today, bloqueAqui.nombres) ? bloqueAqui : null
   const running = timer.startedAt !== null
   const now = useNow(running || restUntil !== null || prepUntil !== null, 200)
   const elapsed = timer.before + (timer.startedAt ? (now - timer.startedAt) / 1000 : 0)
@@ -183,7 +185,8 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
       <p className="d-run-target">{iv && fase ? elapsed > 0 ? `Intento ${fase.intento} de ${iv.intentos}` : textoIntervalo(iv) : label(item)}{setsNeeded(rt, item) > 1 ? ` · ${doneCount(data, today, item)} de ${setsNeeded(rt, item)} hechas` : ''}</p>
       {!running && !feedback && prepUntil === null && (guiaDe(item.name) || doneCount(data, today, item) === 0) && <div className="d-run-links">
         {guiaDe(item.name) && <button type="button" className="d-link" onClick={() => setGuia(item.name)}>¿Cómo se hace?</button>}
-        {doneCount(data, today, item) === 0 && <button type="button" className="d-link gris" onClick={() => { haptic(10); setFocus(null); commit(d => conHoyNo(d, today, item.name)) }}>Hoy no</button>}
+        {saltaBloque ? <button type="button" className="d-link gris" onClick={() => { haptic(10); setFocus(null); commit(d => conHoyNoVarios(d, today, saltaBloque.nombres)) }}>Hoy sin {saltaBloque.bloque.toLowerCase()}</button>
+          : doneCount(data, today, item) === 0 && <button type="button" className="d-link gris" onClick={() => { haptic(10); setFocus(null); commit(d => conHoyNo(d, today, item.name)) }}>Hoy no</button>}
       </div>}
       {item.kind === 'reps' && item.target > 0 && !adjust && <>
         <button type="button" className="d-dial green tap" disabled={!!feedback} onClick={() => save(item.target)} aria-label={`Hice las ${item.target}`}>
@@ -329,6 +332,10 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const isToday = view === todayIdx
   const rtBase = plan.week[view]
   const rt = isToday && rtBase && rtBase.items.length ? routineFor(data, today) : rtBase
+  const fueraHoy = isToday ? hoyNoDe(data, today) : []
+  const bloquesFuera = bloquesDe(rtBase).filter(b => b.nombres.every(n => fueraHoy.includes(n)))
+  const sueltosFuera = fueraHoy.filter(n => !bloquesFuera.some(b => b.nombres.includes(n)))
+  const bloquesHoy = bloquesDe(rt)
   const hoyDeportes = isToday ? deportesOn(data, today) : []
   const aj = isToday ? ajusteDe(data, today) : null
   const [deporte, setDeporte] = useState(false)
@@ -454,20 +461,24 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
         </div>)}
       </div>}
 
-      {isToday && hoyNoDe(data, today).length > 0 && <div className="d-hoyno">{hoyNoDe(data, today).map(n => <p key={n}><span>Hoy sin <b>{n}</b></span><button type="button" className="d-link" onClick={() => { haptic(8); commit(d => conHoyNo(d, today, n, false)) }}>Regresar</button></p>)}</div>}
+      {fueraHoy.length > 0 && <div className="d-hoyno">{bloquesFuera.map(b => <p key={`b-${b.bloque}`}><span>Hoy sin <b>{b.bloque.toLowerCase()}</b></span><button type="button" className="d-link" onClick={() => { haptic(8); commit(d => conHoyNoVarios(d, today, b.nombres, false)) }}>Regresar</button></p>)}{sueltosFuera.map(n => <p key={n}><span>Hoy sin <b>{n}</b></span><button type="button" className="d-link" onClick={() => { haptic(8); commit(d => conHoyNo(d, today, n, false)) }}>Regresar</button></p>)}</div>}
       {rt ? <div className="d-card">
         <div className="d-card-head"><h2>Ejercicios</h2><button type="button" className="d-link" onClick={() => setEditing(true)}>Editar</button></div>
-        <ul className="d-ex">{rt.items.map(it => {
+        <ul className="d-ex">{rt.items.map((it, k) => {
           const n = setsNeeded(rt, it), d = isToday ? Math.min(n, doneCount(data, today, it)) : 0
           const full = isToday && d >= n
-          return <li key={it.id} className="con-cambiar">
+          const bq = it.bloque && rt.items.findIndex(x => x.bloque === it.bloque) === k ? bloquesHoy.find(b => b.bloque === it.bloque) : undefined
+          return <Fragment key={it.id}>{bq && <li className="d-ex-bloque">
+            <span><b>{bq.bloque}</b><small>{bq.nombres.length} ejercicios. Si no tienes espacio, se puede saltar.</small></span>
+            {isToday && !bloqueEmpezado(data, today, bq.nombres) && <button type="button" className="d-link gris" onClick={() => { haptic(10); commit(d => conHoyNoVarios(d, today, bq.nombres)) }}>Hoy sin {bq.bloque.toLowerCase()}</button>}
+          </li>}<li className={`con-cambiar${it.bloque ? ' en-bloque' : ''}`}>
             <button type="button" className={`d-ex-row ${full ? 'done' : ''}`} disabled={!isToday || full} onClick={() => { if (cortaLista) setTiempo(0); setRun({ start: it.id }) }}>
               <span className={`d-ex-icon ${it.kind}`}><DuoIcon name={full ? 'check' : it.kind === 'seconds' ? 'reloj' : it.kind === 'free' ? 'estrella' : 'pesa'} size={30} /></span>
               <span className="d-ex-text"><b>{it.name}</b><small>{label(it)}{it.when === 'before' ? ' · antes' : it.when === 'after' ? ' · al final' : roundsOf(rt, it) !== rt.rounds ? ` · ${roundsOf(rt, it)} veces` : ''}</small></span>
               <span className="d-dots">{Array.from({ length: n }, (_, k) => <i key={k} className={k < d ? 'on' : ''} />)}</span>
             </button>
             <button type="button" className="d-ex-cambiar" aria-label={`Cambiar ${it.name}`} title="Cambiar" onClick={() => setCambiar({ name: it.name, kind: it.kind })}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h13l-4-4M20 16H7l4 4" /></svg></button>
-          </li>
+          </li></Fragment>
         })}</ul>
         <button type="button" className="d-link d-rehacer" onClick={() => setElegir(true)}>Rehacer mi rutina</button>
       </div> : <div className="d-card"><p className="d-hint left">Día de descanso.</p><button type="button" className="d-btn blue wide" onClick={() => setEditing(true)}>Poner rutina</button></div>}

@@ -49,6 +49,9 @@ export function dayScore(data: AppData, day: string): DayScore {
   if (data.settings.modules?.reading !== false) {
     total += 1
     if (data.reading.some(r => r.day === day && realReading(r))) done += 1
+  } else if (data.settings.modules.bible) {
+    total += 1
+    if (data.bible.some(m => m.day === day)) done += 1
   }
   const sueno = puntoSueno(data, day)
   total += sueno.total

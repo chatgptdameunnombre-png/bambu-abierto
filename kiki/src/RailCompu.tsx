@@ -7,11 +7,11 @@ import { esCompetir } from './lib/modo'
 import type { Mood } from './lib/brote'
 import { DuoIcon } from './DuoIcons'
 import { BroteArt } from './Brote'
-import { cuenta, dayNodes, type PathNode } from './HoyLista'
+import { cuenta, dayNodes, type PathNode } from './lib/camino'
 import type { Section } from './secciones'
 
 const LETRA = ['D', 'L', 'M', 'X', 'J', 'V', 'S']
-const DESTINO: Record<PathNode['kind'], Section> = { manana: 'Hoy', train: 'Entrenar', walk: 'Hoy', list: 'Hoy', read: 'Hoy', bible: 'Hoy' }
+const DESTINO: Record<PathNode['kind'], Section> = { manana: 'Hoy', train: 'Entrenar', walk: 'Hoy', list: 'Hoy', read: 'Hoy', bible: 'Hoy', food: 'Comida' }
 
 export function useAncho(min: number): boolean {
   const consulta = `(min-width: ${min}px)`
@@ -54,7 +54,7 @@ export function ResumenDia({ data, go, lista = true }: { data: AppData; go: (s: 
       <div className="d-bar gold"><span style={{ width: `${Math.min(100, xpHoy / DAILY_GOAL * 100)}%` }} /></div>
     </section>
     {lista && nodos.length > 0 && <section className="d-card d-resumen-card">
-      <div className="d-resumen-head"><h2>Lo de hoy</h2><span>{hechos} de {valen.length}</span></div>
+      <div className="d-resumen-head"><h2>Lo de hoy</h2>{valen.length > 0 && <span>{hechos} de {valen.length}</span>}</div>
       <ul className="d-resumen-lista">{nodos.map(n => <li key={n.kind}><button type="button" className={n.state} onClick={() => go(DESTINO[n.kind])}><DuoIcon name={n.state === 'done' ? 'check' : n.icon} size={28} /><span><b>{n.label}</b>{n.sub && <small>{n.sub}</small>}</span></button></li>)}</ul>
     </section>}
     {!esCompetir(data.settings) && <section className="d-card d-resumen-card">

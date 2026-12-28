@@ -3879,9 +3879,9 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
     assert.ok(!fs.readFileSync(path.join(__dirname, '../../src/CambiarVersion.tsx'), 'utf8').includes('31 de enero'), 'sin fecha de fin a la vista')
     assert.ok(app.includes('if (!data.profile.onboardingComplete) { commit(d => aplicarInicio(d, pendiente, dateKey()))') && app.includes('borrarInicio(); setPendiente(null)'), 'lo que contestaste entra a la cuenta solo si es nueva')
   }
-  assert.deepEqual(B.modulosDe(['fuerte', 'dios', 'dinero']), { training: true, reading: true, bible: true, focus: false, food: false, money: true })
+  assert.deepEqual(B.modulosDe(['fuerte', 'dios', 'dinero']), { training: true, reading: false, bible: true, focus: false, food: false, money: true }, 'elegir Biblia no prende Lectura')
   assert.deepEqual(B.modulosDe(['cel']), { training: true, reading: false, bible: false, focus: false, food: false, money: false }, 'soltar el cel vive en Entrenar')
-  assert.deepEqual(B.modulosDe([]), { reading: true, bible: false, training: true, focus: true, food: false, money: false }, 'sin zonas elegidas quedan las de siempre')
+  assert.deepEqual(B.modulosDe([]), { reading: false, bible: false, training: false, focus: true, food: false, money: false }, 'sin zonas elegidas solo queda tu lista')
   assert.deepEqual(B.habitosDe(['comer']).sort(), ['agua', 'cama', 'comida'])
   assert.equal(B.diasTexto([4, 2]), 'mar y jue')
   assert.equal(B.diasTexto([0, 1, 6]), 'lun, sáb y dom')
@@ -4197,4 +4197,22 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.equal(L.aplicarReloj(desde, [reg('1798240000001', 'deporte', 'recorrer', '3~6')]), desde, 'repetido no hace nada')
   for (const malo of ['6~3', '0~6', '3~5', '', '3~9', 'x']) assert.equal(L.aplicarReloj(base, [reg('1798240000003', 'deporte', 'recorrer', malo)]), base, `${malo} no mueve nada`)
   ok('recorrer un día: lo de ayer pasa a hoy, el descanso se usa, solo esa semana, sin XP de regalo y se puede regresar')
+}
+{
+  const H = moduleOf('camino'), J = moduleOf('jardin'), I = moduleOf('inicio'), hoy = '2026-12-28', ayer = '2026-12-27', manana = '2026-12-29', no = { training: false, reading: false, bible: false, focus: false, food: false, money: false }
+  const con = (m, mas = {}) => normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, modules: { ...no, ...m }, habits: [{ id: 'agua', label: 'Agua', mark: 'A' }] }, ...mas }), pasos = (d, dia = hoy) => H.dayNodes(d, dia, hoy).map(n => n.kind).join()
+  assert.equal(pasos(con({})), 'list', 'sin zonas solo sale tu lista')
+  assert.equal(pasos(con({ reading: true })), 'list,read'); assert.equal(pasos(con({ bible: true })), 'list,bible', 'solo Biblia no trae Lectura')
+  assert.equal(pasos(con({ food: true, money: true })), 'list,food', 'Finanzas no lleva parada'); assert.equal(pasos(con({ food: true }), ayer), 'list', 'no se marca como falla de ayer')
+  assert.ok(!pasos(con({}), manana).includes('train') && pasos(con({ training: true }), manana).startsWith('train'), 'mañana también depende de lo que elegiste')
+  const comio = con({ food: true }, { meals: [{ id: 'm1', day: hoy, at: 1, slot: 'comida', items: [{ name: 'Huevo', qty: 1, unit: 'pieza', kcal: 80, protein: 6, group: 'proteina' }] }] }), nodo = H.dayNodes(comio, hoy, hoy).find(n => n.kind === 'food')
+  assert.ok(nodo.state === 'done' && nodo.sub === '1 comida anotada' && !H.cuenta(nodo), 'la comida se palomea y no cambia el cofre')
+  assert.deepEqual(J.dayScore(con({ food: true, money: true }), hoy), J.dayScore(con({}), hoy), 'ni la racha')
+  const leyo = con({ bible: true }, { bible: [{ id: '1:1', book: 1, chapter: 1, day: hoy, source: 'bambu' }] }); assert.ok(J.dayScore(con({ bible: true }), hoy).total === 2 && J.dayScore(leyo, hoy).done === 1, 'con solo Biblia tu capítulo cuenta para el día')
+  const entra = modules => I.aplicarInicio(normalizeData(EMPTY_DATA), { name: 'K', modules: { ...no, ...modules }, habits: [], firstVotes: [], competir: false }, hoy).settings.walkDaily
+  assert.ok(entra({ training: true }) === true && !entra({ reading: true }), 'Caminar solo si elegiste Ejercicio')
+  const src = f => fs.readFileSync(path.join(__dirname, '../src/' + f), 'utf8'), lista = src('HoyLista.tsx')
+  assert.ok(!lista.includes('WAVE') && src('duo.css').includes('.d-home .d-step2::before') && src('Aventura.tsx').includes('WAVE'), 'Hoy va en línea recta y Aventura conserva su camino')
+  assert.ok(src('App.tsx').includes("id === 'Lectura' ? mods.reading || mods.bible") && src('AjustesSimple.tsx').includes('<span>Caminar</span>') && !src('AjustesSimple.tsx').includes('{ bible: false }'))
+  ok('camino de Hoy recto y según lo que elegiste, sin tocar racha ni cofre')
 }

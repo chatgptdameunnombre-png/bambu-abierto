@@ -59,6 +59,6 @@ export function broteLine(data: AppData, now = Date.now()): BroteLine {
   if (streak > 0 && score.pct < GOOD && hour >= 18) return { mood: 'susto', text: `¡Cuida tu racha de ${streak} ${streak === 1 ? 'día' : 'días'}! Te falta poco.` }
   if (hour < 12 && bed && !contestada(data, today, bed.id)) return { mood: 'animo', text: usaEtiquetas(data, today) ? '¡Buenos días! Tiende tu cama y toca la etiqueta.' : '¡Buenos días! Empieza por tender tu cama.' }
   if (rt && !trained && plan.lock) return { mood: 'animo', text: `Hoy toca ${rt.title.toLowerCase()}. Antes de las ${plan.deadline}.` }
-  if (score.done === 0) return { mood: 'calma', text: 'Empieza por uno. El primero es el que más cuesta.' }
+  if (score.done === 0) return { mood: 'animo', text: 'Empieza por uno. El primero es el que más cuesta.' }
   return { mood: 'feliz', text: `¡Vas ${Math.floor(score.done)} de ${score.total}! Sigue así.` }
 }

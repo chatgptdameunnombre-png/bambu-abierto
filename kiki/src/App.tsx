@@ -570,7 +570,7 @@ export default function App() {
     : <div className={`sync-pill sync-${status?.phase ?? 'local'} ${extra}`} role="status">{syncText}</div>
   const mods = modulesOf(data.settings)
   const competir = esCompetir(data.settings)
-  const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Amigos' && !competir && data.settings.sinAmigos ? false : id === 'Sueño' && suenoApagado(data) ? false : id === 'Lectura' ? mods.reading : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money : id !== 'Noche' && id !== 'Hábitos' && id !== 'Enfoque'
+  const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Amigos' && !competir && data.settings.sinAmigos ? false : id === 'Sueño' && suenoApagado(data) ? false : id === 'Lectura' ? mods.reading || mods.bible : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money : id !== 'Noche' && id !== 'Hábitos' && id !== 'Enfoque'
   const nav = NAV.filter(n => allowed(n.id))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
   const enBarra = !compu && tabs.length > MAX_BARRA ? tabs.slice(0, MAX_BARRA - 1) : tabs

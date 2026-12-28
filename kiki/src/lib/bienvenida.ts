@@ -15,9 +15,9 @@ export const METAS: { id: Meta; label: string; text: string }[] = [
 
 export function modulosDe(metas: Meta[]): Modules {
   const m = new Set(metas)
-  const mods = { training: m.has('fuerte') || m.has('cel'), reading: m.has('leer') || m.has('dios'), bible: m.has('dios'), focus: m.has('tareas'), food: m.has('comer') }
+  const mods = { training: m.has('fuerte') || m.has('cel'), reading: m.has('leer'), bible: m.has('dios'), focus: m.has('tareas'), food: m.has('comer') }
   const money = m.has('dinero')
-  return Object.values(mods).some(Boolean) || money || m.has('dormir') ? { ...mods, money } : { reading: true, bible: false, training: true, focus: true, food: false, money: false }
+  return Object.values(mods).some(Boolean) || money || m.has('dormir') ? { ...mods, money } : { reading: false, bible: false, training: false, focus: true, food: false, money: false }
 }
 
 export function habitosDe(metas: Meta[]): string[] {
